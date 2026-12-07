@@ -59,6 +59,18 @@ textarea {
     font: inherit;
 }
 
+.uiIcon {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
 button,
 a,
 summary {
@@ -228,6 +240,11 @@ summary:focus-visible {
     line-height: 1;
 }
 
+.buttonArrow .uiIcon {
+    width: 15px;
+    height: 15px;
+}
+
 .headerCta .buttonArrow {
     width: 35px;
     height: 35px;
@@ -384,7 +401,6 @@ summary:focus-visible {
     z-index: -2;
     width: min(88%, 470px);
     aspect-ratio: 1;
-    border: 1px solid rgba(52, 120, 246, 0.25);
     border-radius: 50%;
     background:
         radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0 35%, transparent 36%),
@@ -493,6 +509,12 @@ summary:focus-visible {
     font-weight: 700;
 }
 
+.previewIcon .uiIcon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.7;
+}
+
 .shareIcon {
     color: #42639a;
     background: #edf3ff;
@@ -537,6 +559,12 @@ summary:focus-visible {
     color: white;
     background: var(--blue);
     font-size: 13px;
+}
+
+.previewCheck .uiIcon {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
 }
 
 .previewUtility {
@@ -707,8 +735,16 @@ summary:focus-visible {
 }
 
 .tabIcon {
-    font-size: 15px;
-    line-height: 1;
+    display: inline-grid;
+    width: 19px;
+    height: 19px;
+    place-items: center;
+}
+
+.tabIcon .uiIcon {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.7;
 }
 
 .toolPanel {
@@ -1070,11 +1106,22 @@ summary:focus-visible {
     font-size: 20px;
 }
 
+.recentIcon .uiIcon {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.7;
+}
+
 .summaryArrow {
     margin-left: auto;
     color: #8490a2;
     font-size: 18px;
     transition: transform 150ms ease;
+}
+
+.summaryArrow .uiIcon {
+    width: 17px;
+    height: 17px;
 }
 
 .recentSection[open] .summaryArrow {
@@ -1156,6 +1203,11 @@ summary:focus-visible {
     background: var(--blue-soft);
     color: var(--blue-dark);
     font-size: 16px;
+}
+
+.noticeIcon .uiIcon {
+    width: 16px;
+    height: 16px;
 }
 
 .accountPanel {
@@ -1265,7 +1317,17 @@ summary:focus-visible {
     margin-left: auto;
 }
 
-.shareCards,
+.shareWorkspace {
+    display: grid;
+    gap: 18px;
+}
+
+.shareCards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+}
+
 .utilityCards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1283,6 +1345,66 @@ summary:focus-visible {
 .helpText {
     margin: -7px 0 14px;
     line-height: 1.55;
+}
+
+.clipboardGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 0.72fr);
+    gap: 28px;
+}
+
+.clipboardGrid h4 {
+    margin: 0 0 12px;
+    font-family: "Short Stack", cursive;
+    font-size: 19px;
+    line-height: 1.3;
+}
+
+.clipboardGrid .helpText {
+    margin: 0 0 14px;
+}
+
+.clipboardReceive {
+    padding-left: 26px;
+    border-left: 1px solid var(--line);
+}
+
+.clipboardCreated {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--blue-pale);
+}
+
+.clipboardCreated > span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.clipboardCreated code {
+    color: var(--blue-dark);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.clipboardCreated .secondaryButton {
+    min-height: 33px;
+    margin-left: auto;
+}
+
+.clipboardReceive .secondaryButton {
+    width: 100%;
+}
+
+.clipboardReceive .sharedPaste {
+    max-height: 250px;
+    margin-top: 14px;
+    white-space: pre-wrap;
 }
 
 .shareCards progress {
@@ -1436,6 +1558,12 @@ summary:focus-visible {
     font-family: "Short Stack", sans-serif;
     font-size: 20px;
     font-weight: 700;
+}
+
+.featureIcon .uiIcon {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.7;
 }
 
 .featureCardAccent .featureIcon {
@@ -1902,6 +2030,17 @@ summary:focus-visible {
         gap: 12px;
     }
 
+    .clipboardGrid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .clipboardReceive {
+        padding: 22px 0 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+    }
+
     .toolCard {
         padding: 19px 16px;
         border-radius: 19px;
@@ -2213,6 +2352,15 @@ html[data-theme="dark"] .shareItem {
     border-color: #283548;
 }
 
+html[data-theme="dark"] .clipboardCreated {
+    border-color: #2a3c58;
+    background: #111e31;
+}
+
+html[data-theme="dark"] .clipboardCreated code {
+    color: #a9c7ff;
+}
+
 html[data-theme="dark"] .shareItem > span,
 html[data-theme="dark"] .helpText,
 html[data-theme="dark"] .accountIntro span,
@@ -2377,6 +2525,12 @@ html[data-theme="dark"] .themeIconMoon {
     visibility: hidden;
     color: var(--blue);
     font-weight: 700;
+}
+
+.themeChoiceCheck .uiIcon {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2;
 }
 
 .themeChoice[aria-checked="true"] .themeChoiceCheck {

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f6f8fc">
-    <meta name="description" content="Tinyweb brings useful everyday web tools together: short links, file sharing, pastes, Base64 and QR codes.">
+    <meta name="description" content="Tinyweb brings useful everyday web tools together: short links, file sharing, clipboard codes, Base64 and QR codes.">
     <title>tinyweb — useful tools, all in one place</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
                 </nav>
 
                 <button class="headerCta" id="accountCta" type="button">
-                    <span>My space</span><span class="buttonArrow" aria-hidden="true">↗</span>
+                    <span>My space</span><span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span>
                 </button>
             </div>
         </header>
@@ -44,8 +44,8 @@
                     <p class="heroDescription">Shorten a link, share a file or turn text into a QR code. The handy little tools you reach for, gathered in one calm, simple space.</p>
 
                     <div class="heroActions">
-                        <a class="button buttonDark" href="#tools">Explore the tools <span class="buttonArrow" aria-hidden="true">↗</span></a>
-                        <button class="button buttonLight" id="shareCta" type="button">Share a file <span class="buttonArrow" aria-hidden="true">↗</span></button>
+                        <a class="button buttonDark" href="#tools">Explore the tools <span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span></a>
+                        <button class="button buttonLight" id="shareCta" type="button">Share a file <span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span></button>
                     </div>
 
                     <div class="heroNotes" aria-label="Tinyweb highlights">
@@ -62,15 +62,15 @@
 
                     <div class="visualTag tagTop"><span class="tagDot"></span> little tools, big help</div>
                     <article class="previewCard previewLink">
-                        <div class="previewIcon linkIcon" aria-hidden="true">↗</div>
+                        <div class="previewIcon linkIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></div>
                         <div class="previewCardCopy">
                             <span class="previewLabel">SHORT LINK</span>
                             <strong>tinyweb.link/hello</strong>
                         </div>
-                        <span class="previewCheck" aria-label="Ready">✓</span>
+                        <span class="previewCheck" aria-label="Ready"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
                     </article>
                     <article class="previewCard previewShare">
-                        <div class="previewIcon shareIcon" aria-hidden="true">⇧</div>
+                        <div class="previewIcon shareIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></div>
                         <div class="previewCardCopy">
                             <span class="previewLabel">FILE SHARE</span>
                             <strong>design-notes.pdf</strong>
@@ -100,13 +100,13 @@
 
                 <nav class="toolTabs" role="tablist" aria-label="Web tools">
                     <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">
-                        <span class="tabIcon" aria-hidden="true">↗</span> Links
+                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></span> Links
                     </button>
                     <button type="button" class="toolTab" id="shareTab" role="tab" aria-selected="false" aria-controls="sharePanel" data-panel="sharePanel">
-                        <span class="tabIcon" aria-hidden="true">⇧</span> Share
+                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></span> Share
                     </button>
                     <button type="button" class="toolTab" id="utilitiesTab" role="tab" aria-selected="false" aria-controls="utilitiesPanel" data-panel="utilitiesPanel">
-                        <span class="tabIcon" aria-hidden="true">⌘</span> Utilities
+                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"></rect><path d="M9 9h6v6H9zM3 9h2m14 0h2M3 15h2m14 0h2M9 3v2m6-2v2m-6 14v2m6-2v2"></path></svg></span> Utilities
                     </button>
                 </nav>
 
@@ -141,7 +141,7 @@
                                 </div>
                             </details>
 
-                            <button id="shortenBtn" class="actionButton" type="button">Shorten link <span aria-hidden="true">↗</span></button>
+                            <button id="shortenBtn" class="actionButton" type="button">Shorten link <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span></button>
 
                             <div id="result" class="result hidden">
                                 <p class="resultTitle">Your link is ready</p>
@@ -156,7 +156,7 @@
                         </div>
 
                         <details id="recentSection" class="toolCard recentSection" open>
-                            <summary><span class="recentIcon" aria-hidden="true">↻</span><span><strong>Your recent links</strong><small>Saved on this device</small></span><span class="summaryArrow" aria-hidden="true">⌄</span></summary>
+                            <summary><span class="recentIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M20 7v5h-5"></path><path d="M19 12a7 7 0 1 1-2-4.9L20 12"></path></svg></span><span><strong>Your recent links</strong><small>Saved on this device</small></span><span class="summaryArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span></summary>
                             <div id="recentLinks" aria-live="polite"></div>
                         </details>
                     </div>
@@ -166,27 +166,27 @@
                     <div class="panelIntro">
                         <div>
                             <p class="eyebrow">02 / SHARE PRIVATELY</p>
-                            <h3>Send a file or a note.<br><span>Let the link do the rest.</span></h3>
-                            <p>Private file storage and unlisted paste links, with an expiry you choose.</p>
+                            <h3>Share a file or clipboard.<br><span>Let the code do the rest.</span></h3>
+                            <p>Share a small file or move clipboard text between devices with a short code. Sign in to manage your shares or send larger files.</p>
                         </div>
                         <div class="panelBadge"><span class="badgePulse"></span> private by default</div>
                     </div>
 
-                    <p id="shareLoginPrompt" class="notice"><span class="noticeIcon" aria-hidden="true">↗</span><span>Sign in to create a share. Anyone with your unlisted link can open it until it expires.</span></p>
+                    <p id="shareLoginPrompt" class="notice"><span class="noticeIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg></span><span>No account needed for files up to 25 MB or clipboard sharing by code. Sign in for 100 MB file shares and share management.</span></p>
 
                     <section class="toolCard accountPanel" aria-label="Account">
                         <form id="authForm" class="authForm">
                             <div class="accountIntro"><strong>Your tinyweb space</strong><span>Sign in or make an account to manage your shares.</span></div>
                             <label>
                                 <span class="srOnly">Email</span>
-                                <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="Email address">
+                                <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="Email address" required>
                             </label>
                             <label>
                                 <span class="srOnly">Password</span>
-                                <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Password (12+ characters)">
+                                <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Password (12+ characters)" required>
                             </label>
                             <div class="authActions">
-                                <button id="loginBtn" class="actionButton" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+                                <button id="loginBtn" class="actionButton" type="submit">Sign in <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"></path><path d="m10 17 5-5-5-5m5 5H3"></path></svg></span></button>
                                 <button id="registerBtn" type="button" class="secondaryButton">Create account</button>
                             </div>
                         </form>
@@ -199,11 +199,11 @@
                         <p id="authMessage" class="statusMessage" aria-live="polite"></p>
                     </section>
 
-                    <div id="shareWorkspace" class="shareWorkspace" hidden>
+                    <div id="shareWorkspace" class="shareWorkspace">
                         <div class="shareCards">
-                            <div class="toolCard">
-                                <div class="cardTopline"><span>SHARE A FILE</span><span class="cardStep">A</span></div>
-                                <p class="helpText">Private storage · 100 MB maximum · expires automatically</p>
+                            <div class="toolCard fileShareCard">
+                                <div class="cardTopline"><span>SHARE A FILE</span><span class="cardStep" aria-hidden="true">A</span></div>
+                                <p id="fileShareHint" class="helpText">No account needed for files up to 25 MB · sign in for files up to 100 MB</p>
                                 <label for="fileInput">Choose a file</label>
                                 <input id="fileInput" type="file">
                                 <label class="srOnly" for="fileExpiry">File share expiry</label>
@@ -212,30 +212,48 @@
                                     <option value="7" selected>Expires in 7 days</option>
                                     <option value="30">Expires in 30 days</option>
                                 </select>
-                                <button id="uploadFileBtn" class="actionButton" type="button">Upload and share <span aria-hidden="true">↗</span></button>
+                                <button id="uploadFileBtn" class="actionButton" type="button">Upload and share <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></span></button>
                                 <progress id="uploadProgress" class="hidden" max="100" value="0"></progress>
                                 <p id="fileStatus" class="statusMessage" aria-live="polite"></p>
                             </div>
-
-                            <div class="toolCard">
-                                <div class="cardTopline"><span>SHARE A NOTE</span><span class="cardStep">B</span></div>
-                                <label class="srOnly" for="pasteTitle">Paste title</label>
-                                <input id="pasteTitle" type="text" maxlength="120" placeholder="Give your note a title (optional)">
-                                <label class="srOnly" for="pasteContent">Text to share</label>
-                                <textarea id="pasteContent" maxlength="100000" rows="7" placeholder="Write or paste something here..."></textarea>
-                                <label class="srOnly" for="pasteExpiry">Paste expiry</label>
-                                <select id="pasteExpiry">
-                                    <option value="1">Expires in 1 day</option>
-                                    <option value="7" selected>Expires in 7 days</option>
-                                    <option value="30">Expires in 30 days</option>
-                                </select>
-                                <button id="createPasteBtn" class="actionButton" type="button">Create paste link <span aria-hidden="true">↗</span></button>
-                                <p id="pasteStatus" class="statusMessage" aria-live="polite"></p>
-                            </div>
                         </div>
 
-                        <div class="toolCard sharesCard">
-                            <div class="cardTopline"><span>YOUR SHARES</span><span class="cardStep">↗</span></div>
+                        <section class="toolCard clipboardCard" aria-labelledby="clipboardTitle">
+                            <div class="cardTopline"><span>SHARE YOUR CLIPBOARD</span><span class="cardStep" aria-hidden="true">B</span></div>
+                            <div class="clipboardGrid">
+                                <div class="clipboardSend">
+                                    <h4 id="clipboardTitle">Send text between devices.</h4>
+                                    <p class="helpText">Paste text, create an expiring share code, then enter that code on another device. No account required.</p>
+                                    <label class="srOnly" for="clipboardInput">Text to share</label>
+                                    <textarea id="clipboardInput" maxlength="100000" rows="6" placeholder="Paste or type text to share..."></textarea>
+                                    <label class="srOnly" for="clipboardExpiry">Clipboard expiry</label>
+                                    <select id="clipboardExpiry">
+                                        <option value="1" selected>Code expires in 1 day</option>
+                                        <option value="7">Code expires in 7 days</option>
+                                        <option value="30">Code expires in 30 days</option>
+                                    </select>
+                                    <button id="createClipboardBtn" class="actionButton" type="button">Create share code <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M8 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"></path><rect x="9" y="4" width="11" height="11" rx="2"></rect></svg></span></button>
+                                    <div id="clipboardCreated" class="clipboardCreated hidden" aria-live="polite">
+                                        <span>Share code</span>
+                                        <code id="clipboardCode"></code>
+                                        <button id="copyClipboardCode" class="secondaryButton" type="button">Copy code</button>
+                                    </div>
+                                </div>
+                                <div class="clipboardReceive">
+                                    <h4>Receive a clipboard share.</h4>
+                                    <p class="helpText">Enter the 8-character code shared with you.</p>
+                                    <label class="srOnly" for="clipboardLookupCode">Clipboard share code</label>
+                                    <input id="clipboardLookupCode" type="text" maxlength="8" pattern="[2-9A-HJ-NP-Z]{8}" autocomplete="off" autocapitalize="characters" placeholder="Enter share code">
+                                    <button id="lookupClipboardBtn" class="secondaryButton" type="button">Get shared text</button>
+                                    <pre id="clipboardResult" class="sharedPaste hidden"></pre>
+                                    <button id="copyReceivedClipboard" class="secondaryButton hidden" type="button">Copy received text</button>
+                                    <p id="clipboardStatus" class="statusMessage" aria-live="polite"></p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div id="mySharesSection" class="toolCard sharesCard" hidden>
+                            <div class="cardTopline"><span>YOUR SHARES</span><span class="cardStep" aria-hidden="true">C</span></div>
                             <div id="myShares" aria-live="polite"></div>
                         </div>
                     </div>
@@ -271,7 +289,7 @@
                             <h3 class="cardTitle">Make it scan-ready.</h3>
                             <label class="srOnly" for="qrInput">Text or URL for QR code</label>
                             <textarea id="qrInput" rows="3" placeholder="Enter text or a URL..."></textarea>
-                            <button id="createQRBtn" class="actionButton" type="button">Create QR code <span aria-hidden="true">↗</span></button>
+                            <button id="createQRBtn" class="actionButton" type="button">Create QR code <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><path d="M14 14h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4 0h2v2h-2z"></path></svg></span></button>
                             <div class="qrOutput">
                                 <div id="utilityQRCode" class="qrCode"></div>
                                 <button id="downloadUtilityQR" class="secondaryButton hidden" type="button">Download QR</button>
@@ -293,19 +311,19 @@
                 <div class="featureGrid">
                     <article class="featureCard">
                         <span class="featureNumber">01</span>
-                        <span class="featureIcon" aria-hidden="true">↗</span>
+                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></span>
                         <h3>Less link, more room.</h3>
                         <p>Create short links, keep your recent ones handy, and make QR codes to share them offline.</p>
                     </article>
                     <article class="featureCard featureCardAccent">
                         <span class="featureNumber">02</span>
-                        <span class="featureIcon" aria-hidden="true">⇧</span>
+                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></span>
                         <h3>Share, then let go.</h3>
-                        <p>Send a file or a note with a private, unlisted link that expires when you choose.</p>
+                        <p>Share files privately or move clipboard text between devices with an expiring code.</p>
                     </article>
                     <article class="featureCard">
                         <span class="featureNumber">03</span>
-                        <span class="featureIcon" aria-hidden="true">64</span>
+                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5m-2-12-4 14"></path></svg></span>
                         <h3>Handy things, close by.</h3>
                         <p>Encode or decode Base64 and make a downloadable QR code without leaving the page.</p>
                     </article>
@@ -350,15 +368,15 @@
                 <p class="themeMenuLabel">Choose your theme</p>
                 <button class="themeChoice" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="light">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"></path></svg>
-                    <span>Light</span><span class="themeChoiceCheck" aria-hidden="true">✓</span>
+                    <span>Light</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
                 </button>
                 <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path></svg>
-                    <span>Dark</span><span class="themeChoiceCheck" aria-hidden="true">✓</span>
+                    <span>Dark</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
                 </button>
                 <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8m-4-4v4"></path></svg>
-                    <span>System</span><span class="themeChoiceCheck" aria-hidden="true">✓</span>
+                    <span>System</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
                 </button>
             </div>
         </div>

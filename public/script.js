@@ -1,6 +1,7 @@
 import { upload } from "@vercel/blob/client";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_GUEST_FILE_BYTES = 25 * 1024 * 1024;
 const authForm = document.getElementById("authForm");
 const accountBar = document.getElementById("accountBar");
 const accountEmail = document.getElementById("accountEmail");
@@ -9,6 +10,7 @@ const shareLoginPrompt = document.getElementById("shareLoginPrompt");
 const shareWorkspace = document.getElementById("shareWorkspace");
 const recentLinksContainer = document.getElementById("recentLinks");
 const shareToken = new URLSearchParams(window.location.search).get("share");
+let signedInUser = null;
 
 const themeModes = ["light", "dark", "system"];
 const themeSwitcher = document.getElementById("themeSwitcher");
@@ -347,10 +349,15 @@ async function apiRequest(url, options = {}) {
 
 function updateAccount(user) {
     const signedIn = Boolean(user);
+    signedInUser = user || null;
     authForm.hidden = signedIn;
     accountBar.hidden = !signedIn;
-    shareWorkspace.hidden = !signedIn;
+    shareWorkspace.hidden = false;
     shareLoginPrompt.hidden = signedIn;
+    document.getElementById("mySharesSection").hidden = !signedIn;
+    document.getElementById("fileShareHint").textContent = signedIn
+        ? "Private storage · 100 MB maximum · expires automatically"
+        : "No account needed for files up to 25 MB · sign in for files up to 100 MB";
 
     if (signedIn) {
         accountEmail.textContent = user.email;
@@ -374,11 +381,15 @@ async function loadCurrentUser() {
 }
 
 async function authenticate(endpoint) {
+    if (!authForm.reportValidity()) {
+        return;
+    }
+
     const email = document.getElementById("emailInput").value.trim();
     const password = document.getElementById("passwordInput").value;
-    const submitButton = document.getElementById("loginBtn");
+    const authButtons = Array.from(authForm.querySelectorAll("button"));
 
-    submitButton.disabled = true;
+    authButtons.forEach(button => { button.disabled = true; });
     setStatus(authMessage, endpoint.endsWith("register") ? "Creating account..." : "Signing in...");
 
     try {
@@ -393,7 +404,7 @@ async function authenticate(endpoint) {
     } catch (err) {
         setStatus(authMessage, err.message, true);
     } finally {
-        submitButton.disabled = false;
+        authButtons.forEach(button => { button.disabled = false; });
     }
 }
 
@@ -594,13 +605,14 @@ document.getElementById("uploadFileBtn").addEventListener("click", async () => {
     const status = document.getElementById("fileStatus");
     const progress = document.getElementById("uploadProgress");
     const button = document.getElementById("uploadFileBtn");
+    const fileLimit = signedInUser ? MAX_FILE_BYTES : MAX_GUEST_FILE_BYTES;
 
     if (!file) {
         setStatus(status, "Choose a file first.", true);
         return;
     }
-    if (file.size > MAX_FILE_BYTES) {
-        setStatus(status, "Files must be 100 MB or smaller.", true);
+    if (file.size > fileLimit) {
+        setStatus(status, `Files must be ${signedInUser ? 100 : 25} MB or smaller.`, true);
         return;
     }
 
@@ -629,8 +641,11 @@ document.getElementById("uploadFileBtn").addEventListener("click", async () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ pathname: blob.pathname })
         });
+
         setStatus(status, "File share created.");
-        await loadShares();
+        if (signedInUser) {
+            await loadShares();
+        }
         await copyShareLink(data.share.shareUrl, status);
         fileInput.value = "";
     } catch (err) {
@@ -641,26 +656,79 @@ document.getElementById("uploadFileBtn").addEventListener("click", async () => {
     }
 });
 
-document.getElementById("createPasteBtn").addEventListener("click", async () => {
-    const status = document.getElementById("pasteStatus");
+document.getElementById("createClipboardBtn").addEventListener("click", async () => {
+    const status = document.getElementById("clipboardStatus");
+    const content = document.getElementById("clipboardInput").value;
+    if (!content.trim()) {
+        setStatus(status, "Add some text to share first.", true);
+        return;
+    }
+
     try {
         const data = await apiRequest("/api/shares/paste", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                title: document.getElementById("pasteTitle").value.trim(),
-                content: document.getElementById("pasteContent").value,
-                expiryDays: Number(document.getElementById("pasteExpiry").value)
+                content,
+                expiryDays: Number(document.getElementById("clipboardExpiry").value)
             })
         });
 
-        setStatus(status, "Paste link created.");
-        await loadShares();
-        await copyShareLink(data.share.shareUrl, status);
-        document.getElementById("pasteContent").value = "";
-        document.getElementById("pasteTitle").value = "";
+        document.getElementById("clipboardCode").textContent = data.share.code;
+        document.getElementById("clipboardCreated").classList.remove("hidden");
+        document.getElementById("clipboardInput").value = "";
+        if (signedInUser) {
+            await loadShares();
+        }
+        setStatus(status, "Share code created. It expires automatically.");
     } catch (err) {
         setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("copyClipboardCode").addEventListener("click", async () => {
+    const code = document.getElementById("clipboardCode").textContent;
+    try {
+        await navigator.clipboard.writeText(code);
+        setStatus(document.getElementById("clipboardStatus"), "Share code copied.");
+    } catch (err) {
+        console.error("Could not copy clipboard share code", err);
+        setStatus(document.getElementById("clipboardStatus"), `Share code: ${code}`);
+    }
+});
+
+document.getElementById("lookupClipboardBtn").addEventListener("click", async () => {
+    const codeInput = document.getElementById("clipboardLookupCode");
+    const code = codeInput.value.trim().toUpperCase();
+    const result = document.getElementById("clipboardResult");
+    const copyButton = document.getElementById("copyReceivedClipboard");
+    const status = document.getElementById("clipboardStatus");
+    result.classList.add("hidden");
+    copyButton.classList.add("hidden");
+
+    if (!/^[2-9A-HJ-NP-Z]{8}$/.test(code)) {
+        setStatus(status, "Enter a valid 8-character share code.", true);
+        return;
+    }
+
+    try {
+        const data = await apiRequest(`/api/clipboard/${encodeURIComponent(code)}`);
+        result.textContent = data.content;
+        result.classList.remove("hidden");
+        copyButton.classList.remove("hidden");
+        setStatus(status, `Clipboard loaded. Expires ${new Date(data.expiresAt).toLocaleString()}.`);
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("copyReceivedClipboard").addEventListener("click", async () => {
+    try {
+        await navigator.clipboard.writeText(document.getElementById("clipboardResult").textContent);
+        setStatus(document.getElementById("clipboardStatus"), "Shared text copied.");
+    } catch (err) {
+        console.error("Could not copy shared clipboard text", err);
+        setStatus(document.getElementById("clipboardStatus"), "Could not access the clipboard.", true);
     }
 });
 
@@ -721,7 +789,7 @@ async function loadShares() {
                     await loadShares();
                 } catch (err) {
                     button.disabled = false;
-                    setStatus(document.getElementById("pasteStatus"), err.message, true);
+                    setStatus(authMessage, err.message, true);
                 }
             });
 

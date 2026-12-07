@@ -10,6 +10,153 @@ const shareWorkspace = document.getElementById("shareWorkspace");
 const recentLinksContainer = document.getElementById("recentLinks");
 const shareToken = new URLSearchParams(window.location.search).get("share");
 
+const themeModes = ["light", "dark", "system"];
+const themeSwitcher = document.getElementById("themeSwitcher");
+const themeMenu = document.getElementById("themeMenu");
+const themeMenuButton = document.getElementById("themeMenuButton");
+const themeToggle = document.getElementById("themeToggle");
+const themeChoices = Array.from(document.querySelectorAll(".themeChoice"));
+const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+let themePreference = "light";
+let themeOpenTimer;
+let themeCloseTimer;
+
+function applyTheme(mode) {
+    const activeTheme = mode === "system"
+        ? (systemColorScheme.matches ? "dark" : "light")
+        : mode;
+
+    document.documentElement.dataset.theme = activeTheme;
+    themeToggle.setAttribute("aria-pressed", String(activeTheme === "dark"));
+    themeToggle.setAttribute(
+        "aria-label",
+        `Switch to ${activeTheme === "dark" ? "light" : "dark"} mode`
+    );
+    themeChoices.forEach(choice => {
+        choice.setAttribute("aria-checked", String(choice.dataset.themeChoice === mode));
+    });
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) {
+        themeColor.content = activeTheme === "dark" ? "#090d14" : "#f6f8fc";
+    }
+}
+
+function setThemePreference(mode, persist = true) {
+    if (!themeModes.includes(mode)) {
+        return;
+    }
+
+    themePreference = mode;
+    if (persist) {
+        try {
+            localStorage.setItem("tinyweb-theme", mode);
+        } catch (err) {
+            console.error("Could not save theme preference", err);
+        }
+    }
+    applyTheme(mode);
+}
+
+try {
+    const savedTheme = localStorage.getItem("tinyweb-theme");
+    if (themeModes.includes(savedTheme)) {
+        themePreference = savedTheme;
+    }
+} catch (err) {
+    console.error("Could not read theme preference", err);
+}
+setThemePreference(themePreference, false);
+
+function setThemeMenuOpen(isOpen) {
+    clearTimeout(themeCloseTimer);
+    themeSwitcher.classList.toggle("is-open", isOpen);
+    themeMenu.hidden = !isOpen;
+    themeMenuButton.setAttribute("aria-expanded", String(isOpen));
+}
+
+themeToggle.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setThemePreference(nextTheme);
+});
+
+themeMenuButton.addEventListener("click", () => {
+    setThemeMenuOpen(themeMenu.hidden);
+});
+
+themeChoices.forEach(choice => {
+    choice.addEventListener("click", () => {
+        setThemePreference(choice.dataset.themeChoice);
+        setThemeMenuOpen(false);
+    });
+});
+
+themeToggle.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse") {
+        return;
+    }
+    clearTimeout(themeCloseTimer);
+    clearTimeout(themeOpenTimer);
+    themeOpenTimer = setTimeout(() => setThemeMenuOpen(true), 2000);
+});
+
+themeToggle.addEventListener("pointerleave", () => clearTimeout(themeOpenTimer));
+
+themeSwitcher.addEventListener("pointerleave", () => {
+    clearTimeout(themeOpenTimer);
+    themeCloseTimer = setTimeout(() => {
+        if (!themeMenu.contains(document.activeElement)) {
+            setThemeMenuOpen(false);
+        }
+    }, 180);
+});
+
+themeSwitcher.addEventListener("focusout", event => {
+    if (!themeSwitcher.contains(event.relatedTarget)) {
+        setThemeMenuOpen(false);
+    }
+});
+
+themeSwitcher.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !themeMenu.hidden) {
+        setThemeMenuOpen(false);
+        themeMenuButton.focus();
+        return;
+    }
+
+    const currentIndex = themeChoices.indexOf(document.activeElement);
+    let nextIndex;
+    if (event.key === "ArrowDown") {
+        nextIndex = (currentIndex + 1 + themeChoices.length) % themeChoices.length;
+    } else if (event.key === "ArrowUp") {
+        nextIndex = (currentIndex - 1 + themeChoices.length) % themeChoices.length;
+    } else if (event.key === "Home") {
+        nextIndex = 0;
+    } else if (event.key === "End") {
+        nextIndex = themeChoices.length - 1;
+    } else {
+        return;
+    }
+
+    event.preventDefault();
+    setThemeMenuOpen(true);
+    themeChoices[nextIndex].focus();
+});
+
+document.addEventListener("pointerdown", event => {
+    if (!themeSwitcher.contains(event.target)) {
+        setThemeMenuOpen(false);
+    }
+});
+
+systemColorScheme.addEventListener("change", () => {
+    if (themePreference === "system") {
+        applyTheme(themePreference);
+    }
+});
+
+
+
 const toolTabs = Array.from(document.querySelectorAll(".toolTab"));
 
 function activateToolTab(tab) {

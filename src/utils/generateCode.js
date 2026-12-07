@@ -1,3 +1,5 @@
+const { randomInt } = require("node:crypto");
+
 function generateCode(length = 6) {
     const chars =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -5,7 +7,7 @@ function generateCode(length = 6) {
     let code = "";
 
     for (let i = 0; i < length; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+        code += chars.charAt(randomInt(chars.length));
     }
 
     return code;

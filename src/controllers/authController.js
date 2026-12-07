@@ -1,4 +1,5 @@
 const prisma = require("../prisma");
+const getDatabaseErrorResponse = require("../utils/databaseError");
 const { hashPassword, verifyPassword } = require("../utils/password");
 const {
     clearSessionCookie,
@@ -51,6 +52,10 @@ async function register(req, res) {
             return res.status(409).json({ message: "An account with that email already exists" });
         }
         console.error("Could not register account", err);
+        const databaseError = getDatabaseErrorResponse(err);
+        if (databaseError) {
+            return res.status(databaseError.status).json({ message: databaseError.message });
+        }
         return res.status(500).json({ message: "Could not create account" });
     }
 }
@@ -78,6 +83,10 @@ async function login(req, res) {
         });
     } catch (err) {
         console.error("Could not sign in", err);
+        const databaseError = getDatabaseErrorResponse(err);
+        if (databaseError) {
+            return res.status(databaseError.status).json({ message: databaseError.message });
+        }
         return res.status(500).json({ message: "Could not sign in" });
     }
 }
@@ -91,6 +100,10 @@ async function currentUser(req, res) {
         return res.json({ user });
     } catch (err) {
         console.error("Could not load account session", err);
+        const databaseError = getDatabaseErrorResponse(err);
+        if (databaseError) {
+            return res.status(databaseError.status).json({ message: databaseError.message });
+        }
         return res.status(500).json({ message: "Could not load account session" });
     }
 }
@@ -102,6 +115,10 @@ async function logout(req, res) {
         return res.status(204).end();
     } catch (err) {
         console.error("Could not sign out", err);
+        const databaseError = getDatabaseErrorResponse(err);
+        if (databaseError) {
+            return res.status(databaseError.status).json({ message: databaseError.message });
+        }
         return res.status(500).json({ message: "Could not sign out" });
     }
 }

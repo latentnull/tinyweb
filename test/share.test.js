@@ -2,7 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
     MAX_FILE_BYTES,
+    MAX_GUEST_FILE_BYTES,
     MAX_PASTE_CHARACTERS,
+    CLIP_CODE_PATTERN,
+    createClipboardCode,
     createShareToken,
     getExpiryDays,
     sanitizeFileName
@@ -17,8 +20,11 @@ test("share expiry accepts only the configured durations", () => {
 
 test("share limits and generated tokens have the expected bounds", () => {
     assert.equal(MAX_FILE_BYTES, 100 * 1024 * 1024);
+    assert.equal(MAX_GUEST_FILE_BYTES, 25 * 1024 * 1024);
     assert.equal(MAX_PASTE_CHARACTERS, 100000);
     assert.match(createShareToken(), /^[A-Za-z0-9_-]{43}$/);
+    assert.match(createClipboardCode(), CLIP_CODE_PATTERN);
+    assert.equal(CLIP_CODE_PATTERN.test("01234567"), false);
 });
 
 test("file names drop path components and control characters", () => {

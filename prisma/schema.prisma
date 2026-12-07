@@ -44,6 +44,7 @@ enum ShareKind {
 model Share {
   id          String    @id @default(cuid())
   token       String    @unique
+  accessCode  String?   @unique
   kind        ShareKind
   status      String    @default("PENDING")
   title       String?
@@ -55,8 +56,8 @@ model Share {
   blobUrl     String?
   createdAt   DateTime  @default(now())
   expiresAt   DateTime
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([expiresAt])

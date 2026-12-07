@@ -10,6 +10,7 @@ const {
     createPaste,
     deleteShare,
     downloadSharedFile,
+    getClipboardByCode,
     getPublicShare,
     handleFileUpload,
     listShares
@@ -24,9 +25,10 @@ router.get("/auth/me", currentUser);
 router.post("/auth/logout", logout);
 
 router.get("/shares", requireAuth, listShares);
-router.post("/shares/paste", requireAuth, createPaste);
+router.post("/shares/paste", createPaste);
 router.post("/uploads", handleFileUpload);
-router.post("/shares/complete-upload", requireAuth, completeFileUpload);
+router.post("/shares/complete-upload", completeFileUpload);
+router.get("/clipboard/:code", getClipboardByCode);
 router.get("/shares/:token/download", downloadSharedFile);
 router.get("/shares/:token", getPublicShare);
 router.delete("/shares/:id", requireAuth, deleteShare);

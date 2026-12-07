@@ -15,3 +15,49 @@ model Url {
   createdAt   DateTime  @default(now())
   expiresAt   DateTime?
 }
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  shares       Share[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum ShareKind {
+  FILE
+  PASTE
+}
+
+model Share {
+  id          String    @id @default(cuid())
+  token       String    @unique
+  kind        ShareKind
+  status      String    @default("PENDING")
+  title       String?
+  content     String?
+  fileName    String?
+  contentType String?
+  sizeBytes   Int?
+  blobPath    String?   @unique
+  blobUrl     String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}

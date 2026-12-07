@@ -4,100 +4,178 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>tinyweb</title>
-
+    <meta name="theme-color" content="#070a08">
+    <title>tinyweb — web tools</title>
     <link rel="stylesheet" href="style.css">
-
     <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 </head>
 
 <body>
-
-<div class="container">
-
-    <div class="logo">
-<pre>
-▞█▚
+    <div class="container" id="appShell">
+        <header class="siteHeader">
+            <div class="brand">
+                <pre class="logo" aria-hidden="true">▞█▚
 █▄█
-▚█▞
-</pre>
+▚█▞</pre>
+                <div>
+                    <h1>tinyweb</h1>
+                    <p class="subtitle">small tools for the open web</p>
+                </div>
+            </div>
+
+            <section class="accountPanel" aria-label="Account">
+                <form id="authForm" class="authForm">
+                    <label>
+                        <span class="srOnly">Email</span>
+                        <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="email">
+                    </label>
+                    <label>
+                        <span class="srOnly">Password</span>
+                        <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="password (12+ characters)">
+                    </label>
+                    <div class="authActions">
+                        <button id="loginBtn" type="submit">sign in</button>
+                        <button id="registerBtn" type="button" class="secondaryButton">create account</button>
+                    </div>
+                </form>
+
+                <div id="accountBar" class="accountBar hidden">
+                    <span id="accountEmail"></span>
+                    <button id="logoutBtn" type="button" class="secondaryButton">sign out</button>
+                </div>
+                <p id="authMessage" class="statusMessage" aria-live="polite"></p>
+            </section>
+        </header>
+
+        <nav class="toolTabs" role="tablist" aria-label="Web tools">
+            <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">links</button>
+            <button type="button" class="toolTab" id="shareTab" role="tab" aria-selected="false" aria-controls="sharePanel" data-panel="sharePanel">share</button>
+            <button type="button" class="toolTab" id="utilitiesTab" role="tab" aria-selected="false" aria-controls="utilitiesPanel" data-panel="utilitiesPanel">utilities</button>
+        </nav>
+
+        <main>
+            <section id="linksPanel" class="toolPanel active" role="tabpanel" aria-labelledby="linksTab">
+                <div class="toolCard">
+                    <h2>shorten a link</h2>
+                    <label class="srOnly" for="urlInput">URL to shorten</label>
+                    <input id="urlInput" type="url" autocomplete="url" placeholder="paste your url here...">
+
+                    <details class="advanced">
+                        <summary>advanced</summary>
+                        <label class="srOnly" for="customCode">Custom alias</label>
+                        <input id="customCode" type="text" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="custom alias (optional)">
+                        <label class="srOnly" for="expiry">Link expiry</label>
+                        <select id="expiry">
+                            <option value="">never expire</option>
+                            <option value="1">1 day</option>
+                            <option value="7">7 days</option>
+                            <option value="30">30 days</option>
+                        </select>
+                    </details>
+
+                    <button id="shortenBtn" type="button">shorten</button>
+
+                    <div id="result" class="result hidden">
+                        <p class="resultTitle">created ✓</p>
+                        <a id="shortUrl" target="_blank" rel="noopener noreferrer"></a>
+                        <div id="qrcode" class="qrCode"></div>
+                        <div class="buttonRow">
+                            <button id="copyBtn" type="button">copy</button>
+                            <button id="openBtn" type="button">open</button>
+                            <button id="downloadQR" type="button">download QR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <details id="recentSection" class="toolCard recentSection">
+                    <summary>recent links</summary>
+                    <div id="recentLinks" aria-live="polite"></div>
+                </details>
+            </section>
+
+            <section id="sharePanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="shareTab">
+                <p id="shareLoginPrompt" class="notice">Sign in to upload files and create expiring paste links. Anyone with a share link can open it until it expires.</p>
+
+                <div id="shareWorkspace" class="hidden">
+                    <div class="toolCard">
+                        <h2>share a file</h2>
+                        <p class="helpText">Private storage · 100 MB maximum · expires automatically</p>
+                        <label for="fileInput">Choose a file</label>
+                        <input id="fileInput" type="file">
+                        <label class="srOnly" for="fileExpiry">File share expiry</label>
+                        <select id="fileExpiry">
+                            <option value="1">expires in 1 day</option>
+                            <option value="7" selected>expires in 7 days</option>
+                            <option value="30">expires in 30 days</option>
+                        </select>
+                        <button id="uploadFileBtn" type="button">upload and share</button>
+                        <progress id="uploadProgress" class="hidden" max="100" value="0"></progress>
+                        <p id="fileStatus" class="statusMessage" aria-live="polite"></p>
+                    </div>
+
+                    <div class="toolCard">
+                        <h2>share text</h2>
+                        <label class="srOnly" for="pasteTitle">Paste title</label>
+                        <input id="pasteTitle" type="text" maxlength="120" placeholder="title (optional)">
+                        <label class="srOnly" for="pasteContent">Text to share</label>
+                        <textarea id="pasteContent" maxlength="100000" rows="7" placeholder="write or paste text here..."></textarea>
+                        <label class="srOnly" for="pasteExpiry">Paste expiry</label>
+                        <select id="pasteExpiry">
+                            <option value="1">expires in 1 day</option>
+                            <option value="7" selected>expires in 7 days</option>
+                            <option value="30">expires in 30 days</option>
+                        </select>
+                        <button id="createPasteBtn" type="button">create paste link</button>
+                        <p id="pasteStatus" class="statusMessage" aria-live="polite"></p>
+                    </div>
+
+                    <div class="toolCard">
+                        <h2>your shares</h2>
+                        <div id="myShares" aria-live="polite"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="utilitiesPanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="utilitiesTab">
+                <div class="toolCard">
+                    <h2>base64</h2>
+                    <label class="srOnly" for="base64Input">Text or Base64 input</label>
+                    <textarea id="base64Input" rows="5" placeholder="enter text or Base64..."></textarea>
+                    <div class="buttonRow">
+                        <button id="encodeBase64Btn" type="button">encode</button>
+                        <button id="decodeBase64Btn" type="button">decode</button>
+                    </div>
+                    <label class="srOnly" for="base64Output">Base64 result</label>
+                    <textarea id="base64Output" rows="5" readonly placeholder="result"></textarea>
+                    <p id="base64Status" class="statusMessage" aria-live="polite"></p>
+                </div>
+
+                <div class="toolCard">
+                    <h2>QR code</h2>
+                    <label class="srOnly" for="qrInput">Text or URL for QR code</label>
+                    <textarea id="qrInput" rows="3" placeholder="enter text or a URL..."></textarea>
+                    <button id="createQRBtn" type="button">create QR code</button>
+                    <div id="utilityQRCode" class="qrCode"></div>
+                    <button id="downloadUtilityQR" class="hidden" type="button">download QR</button>
+                    <p id="qrStatus" class="statusMessage" aria-live="polite"></p>
+                </div>
+            </section>
+        </main>
+
+        <section id="publicShare" class="toolCard hidden" aria-live="polite">
+            <a href="/" class="backLink">← tinyweb tools</a>
+            <h2 id="publicShareTitle">Shared content</h2>
+            <p id="publicShareStatus" class="statusMessage"></p>
+            <pre id="publicPaste" class="sharedPaste hidden"></pre>
+            <a id="publicDownload" class="downloadLink hidden">download file</a>
+            <p id="publicShareExpiry" class="helpText"></p>
+        </section>
+
+        <footer class="footer">node · express · prisma · vercel</footer>
     </div>
 
-    <h1>tinyweb</h1>
-
-    <p class="subtitle">
-        minimal url shortener
-    </p>
-
-    <input
-        id="urlInput"
-        type="url"
-        autocomplete="url"
-        placeholder="paste your url here...">
-
-    <details class="advanced">
-
-        <summary>advanced</summary>
-
-        <input
-            id="customCode"
-            type="text"
-            maxlength="32"
-            pattern="[A-Za-z0-9_-]{3,32}"
-            placeholder="custom alias (optional)">
-
-        <select id="expiry">
-            <option value="">never expire</option>
-            <option value="1">1 day</option>
-            <option value="7">7 days</option>
-            <option value="30">30 days</option>
-        </select>
-
-    </details>
-
-    <button id="shortenBtn">
-        shorten
-    </button>
-
-    <div id="result" class="hidden">
-
-        <p class="resultTitle">
-            created ✓
-        </p>
-
-        <a id="shortUrl" target="_blank" rel="noopener noreferrer"></a>
-
-        <div id="qrcode"></div>
-
-        <div class="actions">
-
-            <button id="copyBtn">copy</button>
-
-            <button id="openBtn">open</button>
-
-            <button id="downloadQR">qr</button>
-
-        </div>
-
-    </div>
-
-    <details id="recentSection">
-
-        <summary>recent links</summary>
-
-        <div id="recentLinks" aria-live="polite"></div>
-
-    </details>
-
-    <div class="footer">
-        node • express • prisma • vercel
-    </div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="script.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="app.js"></script>
 </body>
+
 </html>

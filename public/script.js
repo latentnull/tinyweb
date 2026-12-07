@@ -1,83 +1,124 @@
-const shortenBtn = document.getElementById("shortenBtn");
-const urlInput = document.getElementById("urlInput");
-const result = document.getElementById("result");
-const shortUrl = document.getElementById("shortUrl");
-const copyBtn = document.getElementById("copyBtn");
-const openBtn = document.getElementById("openBtn");
-const customCodeInput = document.getElementById("customCode");
-const expiry = document.getElementById("expiry");
-const qrContainer = document.getElementById("qrcode");
-const downloadQR = document.getElementById("downloadQR");
+import { upload } from "@vercel/blob/client";
+
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const authForm = document.getElementById("authForm");
+const accountBar = document.getElementById("accountBar");
+const accountEmail = document.getElementById("accountEmail");
+const authMessage = document.getElementById("authMessage");
+const shareLoginPrompt = document.getElementById("shareLoginPrompt");
+const shareWorkspace = document.getElementById("shareWorkspace");
 const recentLinksContainer = document.getElementById("recentLinks");
+const shareToken = new URLSearchParams(window.location.search).get("share");
 
-renderRecentLinks();
-
-shortenBtn.addEventListener("click", async () => {
-    const url = urlInput.value.trim();
-    if (!url) {
-        alert("Please enter a URL");
-        return;
-    }
-    try {
-        shortenBtn.disabled = true;
-        shortenBtn.textContent = "Generating...";
-
-        const response = await fetch("/shorten", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                url,
-                customCode: customCodeInput.value.trim(),
-                expiry: expiry.value
-            })
+document.querySelectorAll(".toolTab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        document.querySelectorAll(".toolTab").forEach(item => {
+            const selected = item === tab;
+            item.classList.toggle("active", selected);
+            item.setAttribute("aria-selected", String(selected));
         });
-        const data = await response.json();
 
+        document.querySelectorAll(".toolPanel").forEach(panel => {
+            panel.classList.toggle("hidden", panel.id !== tab.dataset.panel);
+            panel.classList.toggle("active", panel.id === tab.dataset.panel);
+        });
+    });
+});
+
+function setStatus(element, message, isError = false) {
+    element.textContent = message;
+    element.classList.toggle("error", isError);
+    element.classList.toggle("success", Boolean(message) && !isError);
+}
+
+async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options
+    });
+    if (response.status === 204) {
         if (!response.ok) {
-            throw new Error(data.message || "Something went wrong");
+            throw new Error("Request failed");
         }
-
-        result.classList.remove("hidden");
-
-        shortUrl.textContent = data.data.shortUrl;
-        shortUrl.href = data.data.shortUrl;
-
-        // Clear previous QR
-        qrContainer.innerHTML = "";
-
-        // Generate QR Code
-        new QRCode(qrContainer, {
-            text: data.data.shortUrl,
-            width: 180,
-            height: 180,
-        });
-
-        // Copy Button
-        copyBtn.onclick = () => {
-            navigator.clipboard.writeText(data.data.shortUrl);
-            alert("Link copied!");
-        };
-
-        // Open Button
-        openBtn.onclick = () => {
-            window.open(data.data.shortUrl, "_blank", "noopener,noreferrer");
-        };
-
-        saveRecentLink(data.data);
-
-    } catch (err) {
-
-        alert(err.message);
-
-    } finally {
-
-        shortenBtn.disabled = false;
-        shortenBtn.textContent = "SHORTEN";
-
+        return null;
     }
 
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.message || `Request failed (${response.status})`);
+    }
+    return data;
+}
+
+function updateAccount(user) {
+    const signedIn = Boolean(user);
+    authForm.hidden = signedIn;
+    accountBar.hidden = !signedIn;
+    shareWorkspace.hidden = !signedIn;
+    shareLoginPrompt.hidden = signedIn;
+
+    if (signedIn) {
+        accountEmail.textContent = user.email;
+        loadShares();
+    } else {
+        accountEmail.textContent = "";
+        document.getElementById("myShares").replaceChildren();
+    }
+}
+
+async function loadCurrentUser() {
+    try {
+        const data = await apiRequest("/api/auth/me");
+        updateAccount(data.user);
+    } catch (err) {
+        if (err.message !== "Not signed in") {
+            setStatus(authMessage, err.message, true);
+        }
+        updateAccount(null);
+    }
+}
+
+async function authenticate(endpoint) {
+    const email = document.getElementById("emailInput").value.trim();
+    const password = document.getElementById("passwordInput").value;
+    const submitButton = document.getElementById("loginBtn");
+
+    submitButton.disabled = true;
+    setStatus(authMessage, endpoint.endsWith("register") ? "Creating account..." : "Signing in...");
+
+    try {
+        const data = await apiRequest(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+        });
+        updateAccount(data.user);
+        authForm.reset();
+        setStatus(authMessage, endpoint.endsWith("register") ? "Account created." : "Signed in.");
+    } catch (err) {
+        setStatus(authMessage, err.message, true);
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
+authForm.addEventListener("submit", event => {
+    event.preventDefault();
+    authenticate("/api/auth/login");
+});
+
+document.getElementById("registerBtn").addEventListener("click", () => {
+    authenticate("/api/auth/register");
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+        updateAccount(null);
+        setStatus(authMessage, "Signed out.");
+    } catch (err) {
+        setStatus(authMessage, err.message, true);
+    }
 });
 
 function getRecentLinks() {
@@ -97,18 +138,31 @@ function getRecentLinks() {
 
 function saveRecentLink(link) {
     const links = getRecentLinks().filter(item => item.shortCode !== link.shortCode);
-    links.unshift({
-        shortCode: link.shortCode,
-        shortUrl: link.shortUrl
-    });
+    links.unshift({ shortCode: link.shortCode, shortUrl: link.shortUrl });
 
     try {
         localStorage.setItem("recentLinks", JSON.stringify(links.slice(0, 10)));
     } catch (err) {
         console.error("Could not save recent link to local storage", err);
     }
-
     renderRecentLinks();
+}
+
+function createButton(text, label, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+function isHttpUrl(value) {
+    try {
+        return ["http:", "https:"].includes(new URL(value, window.location.origin).protocol);
+    } catch {
+        return false;
+    }
 }
 
 function renderRecentLinks() {
@@ -126,97 +180,358 @@ function renderRecentLinks() {
         const item = document.createElement("div");
         item.className = "recentItem";
 
-        const linkAnchor = document.createElement("a");
-        linkAnchor.href = link.shortUrl;
-        linkAnchor.target = "_blank";
-        linkAnchor.rel = "noopener noreferrer";
-        linkAnchor.textContent = link.shortCode;
+        const anchor = document.createElement("a");
+        anchor.href = link.shortUrl;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = link.shortCode;
 
         const actions = document.createElement("div");
         actions.className = "recentActions";
-
-        const statsButton = createRecentAction("stats", "Show link stats");
-        const copyButton = createRecentAction("copy", "Copy short link");
-        const removeButton = createRecentAction("remove", "Remove from recent links");
         const stats = document.createElement("p");
         stats.className = "recentStats";
-        stats.setAttribute("aria-live", "polite");
         stats.hidden = true;
+        stats.setAttribute("aria-live", "polite");
 
-        statsButton.addEventListener("click", async () => {
-            stats.hidden = false;
-            stats.textContent = "Loading stats...";
-
-            try {
-                const response = await fetch(`/stats/${encodeURIComponent(link.shortCode)}`);
-                const data = await response.json();
-                if (!response.ok) {
-                    throw new Error(data.message || "Could not load link stats");
+        actions.append(
+            createButton("stats", "Show link stats", async () => {
+                stats.hidden = false;
+                stats.textContent = "Loading stats...";
+                try {
+                    const data = await apiRequest(`/stats/${encodeURIComponent(link.shortCode)}`);
+                    stats.textContent = `${data.clicks} clicks · created ${new Date(data.createdAt).toLocaleDateString()}`;
+                } catch (err) {
+                    stats.textContent = err.message;
                 }
+            }),
+            createButton("copy", "Copy short link", async event => {
+                const button = event.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(link.shortUrl);
+                    button.textContent = "copied";
+                } catch (err) {
+                    console.error("Could not copy short link", err);
+                    button.textContent = "copy failed";
+                }
+            }),
+            createButton("remove", "Remove from recent links", () => {
+                try {
+                    const remaining = getRecentLinks().filter(item => item.shortCode !== link.shortCode);
+                    localStorage.setItem("recentLinks", JSON.stringify(remaining));
+                    renderRecentLinks();
+                } catch (err) {
+                    console.error("Could not remove recent link", err);
+                }
+            })
+        );
 
-                stats.textContent = `${data.clicks} clicks · created ${new Date(data.createdAt).toLocaleDateString()}`;
-            } catch (err) {
-                stats.textContent = err.message;
-            }
-        });
-
-        copyButton.addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(link.shortUrl);
-                copyButton.textContent = "copied";
-            } catch (err) {
-                console.error("Could not copy short link", err);
-                copyButton.textContent = "copy failed";
-            }
-        });
-
-        removeButton.addEventListener("click", () => {
-            try {
-                const remainingLinks = getRecentLinks().filter(item => item.shortCode !== link.shortCode);
-                localStorage.setItem("recentLinks", JSON.stringify(remainingLinks));
-                renderRecentLinks();
-            } catch (err) {
-                console.error("Could not remove recent link", err);
-                removeButton.textContent = "remove failed";
-            }
-        });
-
-        actions.append(statsButton, copyButton, removeButton);
-        item.append(linkAnchor, actions);
+        item.append(anchor, actions);
         recentLinksContainer.append(item, stats);
     });
 }
 
-function createRecentAction(text, label) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = text;
-    button.setAttribute("aria-label", label);
-    return button;
-}
-
-function isHttpUrl(value) {
-    try {
-        return ["http:", "https:"].includes(new URL(value, window.location.origin).protocol);
-    } catch {
-        return false;
-    }
-}
-
-downloadQR.addEventListener("click", () => {
-
-    const img = document.querySelector("#qrcode img");
-
-    if (!img) {
-        alert("Generate a QR code first.");
+document.getElementById("shortenBtn").addEventListener("click", async () => {
+    const url = document.getElementById("urlInput").value.trim();
+    const button = document.getElementById("shortenBtn");
+    if (!url) {
+        alert("Please enter a URL");
         return;
     }
 
-    const link = document.createElement("a");
+    button.disabled = true;
+    button.textContent = "Generating...";
+    try {
+        const data = await apiRequest("/shorten", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                url,
+                customCode: document.getElementById("customCode").value.trim(),
+                expiry: document.getElementById("expiry").value
+            })
+        });
 
-    link.href = img.src;
-    link.download = "tinyweb-qr.png";
+        const shortUrl = data.data.shortUrl;
+        document.getElementById("result").classList.remove("hidden");
+        const shortUrlAnchor = document.getElementById("shortUrl");
+        shortUrlAnchor.textContent = shortUrl;
+        shortUrlAnchor.href = shortUrl;
 
-    link.click();
+        const qrContainer = document.getElementById("qrcode");
+        qrContainer.replaceChildren();
+        new QRCode(qrContainer, { text: shortUrl, width: 180, height: 180 });
 
+        document.getElementById("copyBtn").onclick = async () => {
+            await navigator.clipboard.writeText(shortUrl);
+        };
+        document.getElementById("openBtn").onclick = () => {
+            window.open(shortUrl, "_blank", "noopener,noreferrer");
+        };
+        document.getElementById("downloadQR").onclick = () => {
+            downloadQrImage(qrContainer, "tinyweb-qr.png");
+        };
+
+        saveRecentLink(data.data);
+    } catch (err) {
+        alert(err.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "shorten";
+    }
 });
+
+function downloadQrImage(container, fileName) {
+    const image = container.querySelector("img");
+    if (!image) {
+        return false;
+    }
+
+    const link = document.createElement("a");
+    link.href = image.src;
+    link.download = fileName;
+    link.click();
+    return true;
+}
+
+document.getElementById("uploadFileBtn").addEventListener("click", async () => {
+    const fileInput = document.getElementById("fileInput");
+    const file = fileInput.files[0];
+    const status = document.getElementById("fileStatus");
+    const progress = document.getElementById("uploadProgress");
+    const button = document.getElementById("uploadFileBtn");
+
+    if (!file) {
+        setStatus(status, "Choose a file first.", true);
+        return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+        setStatus(status, "Files must be 100 MB or smaller.", true);
+        return;
+    }
+
+    button.disabled = true;
+    progress.classList.remove("hidden");
+    progress.value = 0;
+    setStatus(status, "Preparing secure upload...");
+    try {
+        const blob = await upload(`uploads/${crypto.randomUUID()}`, file, {
+            access: "private",
+            handleUploadUrl: "/api/uploads",
+            clientPayload: JSON.stringify({
+                fileName: file.name,
+                expiryDays: Number(document.getElementById("fileExpiry").value)
+            }),
+            multipart: file.size > 4_500_000,
+            onUploadProgress: ({ percentage }) => {
+                progress.value = percentage;
+                setStatus(status, `Uploading ${Math.round(percentage)}%...`);
+            }
+        });
+
+        setStatus(status, "Finalizing share...");
+        const data = await apiRequest("/api/shares/complete-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pathname: blob.pathname })
+        });
+        setStatus(status, "File share created.");
+        await loadShares();
+        await copyShareLink(data.share.shareUrl, status);
+        fileInput.value = "";
+    } catch (err) {
+        setStatus(status, err.message, true);
+    } finally {
+        button.disabled = false;
+        progress.classList.add("hidden");
+    }
+});
+
+document.getElementById("createPasteBtn").addEventListener("click", async () => {
+    const status = document.getElementById("pasteStatus");
+    try {
+        const data = await apiRequest("/api/shares/paste", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                title: document.getElementById("pasteTitle").value.trim(),
+                content: document.getElementById("pasteContent").value,
+                expiryDays: Number(document.getElementById("pasteExpiry").value)
+            })
+        });
+
+        setStatus(status, "Paste link created.");
+        await loadShares();
+        await copyShareLink(data.share.shareUrl, status);
+        document.getElementById("pasteContent").value = "";
+        document.getElementById("pasteTitle").value = "";
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+async function copyShareLink(shareUrl, status) {
+    try {
+        await navigator.clipboard.writeText(shareUrl);
+        setStatus(status, "Share link copied to clipboard.");
+    } catch (err) {
+        console.error("Could not copy share link", err);
+        setStatus(status, `Share link created: ${shareUrl}`);
+    }
+}
+
+async function loadShares() {
+    const container = document.getElementById("myShares");
+    container.replaceChildren();
+
+    try {
+        const data = await apiRequest("/api/shares");
+        if (data.shares.length === 0) {
+            const emptyMessage = document.createElement("p");
+            emptyMessage.textContent = "No active shares yet.";
+            container.appendChild(emptyMessage);
+            return;
+        }
+
+        data.shares.forEach(share => {
+            const item = document.createElement("article");
+            item.className = "shareItem";
+
+            const name = document.createElement("strong");
+            name.textContent = share.title || share.fileName || "Shared text";
+            const expiryText = document.createElement("span");
+            expiryText.textContent = `Expires ${new Date(share.expiresAt).toLocaleString()}`;
+
+            const link = document.createElement("a");
+            link.href = share.shareUrl;
+            link.textContent = share.shareUrl;
+            link.rel = "noopener noreferrer";
+
+            const copyButton = createButton("copy link", "Copy share link", async event => {
+                const button = event.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(share.shareUrl);
+                    button.textContent = "copied";
+                } catch (err) {
+                    console.error("Could not copy share link", err);
+                }
+            });
+            const deleteButton = createButton("delete", "Delete share", async event => {
+                const button = event.currentTarget;
+                if (!window.confirm("Delete this share and its stored file?")) {
+                    return;
+                }
+                button.disabled = true;
+                try {
+                    await apiRequest(`/api/shares/${encodeURIComponent(share.id)}`, { method: "DELETE" });
+                    await loadShares();
+                } catch (err) {
+                    button.disabled = false;
+                    setStatus(document.getElementById("pasteStatus"), err.message, true);
+                }
+            });
+
+            const actions = document.createElement("div");
+            actions.className = "buttonRow";
+            actions.append(copyButton, deleteButton);
+            item.append(name, expiryText, link, actions);
+            container.appendChild(item);
+        });
+    } catch (err) {
+        const message = document.createElement("p");
+        message.className = "statusMessage error";
+        message.textContent = err.message;
+        container.appendChild(message);
+    }
+}
+
+document.getElementById("encodeBase64Btn").addEventListener("click", () => {
+    const input = document.getElementById("base64Input").value;
+    const bytes = new TextEncoder().encode(input);
+    let binary = "";
+    bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+    document.getElementById("base64Output").value = btoa(binary);
+    setStatus(document.getElementById("base64Status"), "Text encoded.");
+});
+
+document.getElementById("decodeBase64Btn").addEventListener("click", () => {
+    try {
+        const input = document.getElementById("base64Input").value.replace(/\s+/g, "");
+        const binary = atob(input);
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        document.getElementById("base64Output").value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        setStatus(document.getElementById("base64Status"), "Base64 decoded.");
+    } catch {
+        setStatus(document.getElementById("base64Status"), "Input is not valid UTF-8 Base64.", true);
+    }
+});
+
+document.getElementById("createQRBtn").addEventListener("click", () => {
+    const value = document.getElementById("qrInput").value.trim();
+    const container = document.getElementById("utilityQRCode");
+    container.replaceChildren();
+    document.getElementById("downloadUtilityQR").classList.add("hidden");
+
+    if (!value) {
+        setStatus(document.getElementById("qrStatus"), "Enter text or a URL first.", true);
+        return;
+    }
+
+    new QRCode(container, { text: value, width: 180, height: 180 });
+    document.getElementById("downloadUtilityQR").classList.remove("hidden");
+    setStatus(document.getElementById("qrStatus"), "QR code created.");
+});
+
+document.getElementById("downloadUtilityQR").addEventListener("click", () => {
+    downloadQrImage(document.getElementById("utilityQRCode"), "tinyweb-qr.png");
+});
+
+async function loadPublicShare(token) {
+    document.querySelector(".siteHeader").classList.add("hidden");
+    document.querySelector(".toolTabs").classList.add("hidden");
+    document.querySelector("main").classList.add("hidden");
+    document.querySelector(".footer").classList.add("hidden");
+    document.getElementById("publicShare").classList.remove("hidden");
+
+    try {
+        const data = await apiRequest(`/api/shares/${encodeURIComponent(token)}`);
+        document.getElementById("publicShareTitle").textContent = data.title || "Shared content";
+        document.getElementById("publicShareExpiry").textContent =
+            `Expires ${new Date(data.expiresAt).toLocaleString()}`;
+
+        if (data.kind === "PASTE") {
+            const paste = document.getElementById("publicPaste");
+            paste.textContent = data.content;
+            paste.classList.remove("hidden");
+        } else if (data.kind === "FILE") {
+            const download = document.getElementById("publicDownload");
+            download.href = `/api/shares/${encodeURIComponent(token)}/download`;
+            download.textContent = `Download ${data.fileName} (${formatBytes(data.sizeBytes)})`;
+            download.classList.remove("hidden");
+        } else {
+            throw new Error("Unsupported share type");
+        }
+    } catch (err) {
+        setStatus(document.getElementById("publicShareStatus"), err.message, true);
+    }
+}
+
+function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) {
+        return "";
+    }
+    const units = ["B", "KB", "MB", "GB"];
+    let value = bytes;
+    let unitIndex = 0;
+    while (value >= 1024 && unitIndex < units.length - 1) {
+        value /= 1024;
+        unitIndex += 1;
+    }
+    return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+}
+
+renderRecentLinks();
+if (shareToken) {
+    loadPublicShare(shareToken);
+} else {
+    loadCurrentUser();
+}

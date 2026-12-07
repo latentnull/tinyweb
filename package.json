@@ -4,18 +4,28 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "prisma generate",
+    "build": "prisma generate && esbuild public/script.js --bundle --platform=browser --format=iife --outfile=public/app.js",
+    "test": "node --test",
+    "prestart": "npm run build",
     "start": "node src/localServer.js",
+    "predev": "npm run build",
     "dev": "nodemon src/localServer.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@vercel/blob": "^2.9.0",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
     "nodemon": "^3.1.14",
     "prisma": "^6.19.3"
   }

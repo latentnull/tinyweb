@@ -1,4 +1,5 @@
 const generateCode = require("../utils/generateCode");
+const getBaseUrl = require("../utils/baseUrl");
 const {
     createShortUrl,
     findByShortCode,
@@ -64,20 +65,13 @@ const shortenUrl = async (req, res) => {
             }
         const newUrl = await createShortUrl(url, shortCode, expiresAt);
 
-        const vercelBaseUrl = process.env.VERCEL_ENV === "production"
-            ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
-            : process.env.VERCEL_URL;
-        const baseUrl = (process.env.BASE_URL || (vercelBaseUrl
-            ? `https://${vercelBaseUrl}`
-            : `http://localhost:${process.env.PORT || 3000}`)).replace(/\/+$/, "");
-
         res.status(201).json({
             success: true,
             message: "Short URL created successfully",
             data: {
                 originalUrl: newUrl.originalUrl,
                 shortCode: newUrl.shortCode,
-                shortUrl: `${baseUrl}/${newUrl.shortCode}`,
+                shortUrl: `${getBaseUrl()}/${newUrl.shortCode}`,
             },
         });
 

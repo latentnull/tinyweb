@@ -235,6 +235,36 @@ function initializeCustomCursor() {
     window.addEventListener("blur", () => cursor.classList.remove("is-visible"));
 }
 
+function initializeScrollReveals() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        || !("IntersectionObserver" in window)) {
+        return;
+    }
+
+    const motionStyles = ["lift", "slide", "soft"];
+    document.documentElement.dataset.motionStyle =
+        motionStyles[Math.floor(Math.random() * motionStyles.length)];
+    document.documentElement.classList.add("has-reveal");
+
+    const targets = document.querySelectorAll(
+        ".heroCopy, .heroVisual, .toolSection > .sectionHeading, .toolTabs, .toolPanel, .panelIntro, .toolCard, .aboutSection > .sectionHeading, .featureCard, .footer"
+    );
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+
+    targets.forEach((element, index) => {
+        element.classList.add("reveal");
+        element.style.setProperty("--reveal-delay", `${(index % 4) * 65}ms`);
+        observer.observe(element);
+    });
+}
+
 const toolTabs = Array.from(document.querySelectorAll(".toolTab"));
 
 function activateToolTab(tab) {
@@ -795,6 +825,7 @@ function formatBytes(bytes) {
 }
 
 initializeCustomCursor();
+initializeScrollReveals();
 renderRecentLinks();
 if (shareToken) {
     loadPublicShare(shareToken);

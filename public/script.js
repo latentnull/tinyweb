@@ -157,6 +157,84 @@ systemColorScheme.addEventListener("change", () => {
 
 
 
+function initializeCustomCursor() {
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!finePointer.matches || reducedMotion.matches) {
+        return;
+    }
+
+    const cursor = document.getElementById("customCursor");
+    const dot = cursor.querySelector(".cursorDot");
+    const trails = Array.from(cursor.querySelectorAll(".cursorTrail"));
+    const trailPoints = trails.map(() => ({ x: 0, y: 0 }));
+    let pointerX = 0;
+    let pointerY = 0;
+    let hasPointer = false;
+    let animationFrame = 0;
+
+    document.documentElement.classList.add("customCursorEnabled");
+
+    function renderCursor() {
+        animationFrame = 0;
+        dot.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+
+        let leaderX = pointerX;
+        let leaderY = pointerY;
+        let unsettled = false;
+        trailPoints.forEach((point, index) => {
+            point.x += (leaderX - point.x) * (index === 0 ? 0.3 : 0.34);
+            point.y += (leaderY - point.y) * (index === 0 ? 0.3 : 0.34);
+            trails[index].style.transform =
+                `translate3d(${point.x}px, ${point.y}px, 0) translate(-50%, -50%)`;
+            unsettled = unsettled
+                || Math.abs(leaderX - point.x) > 0.5
+                || Math.abs(leaderY - point.y) > 0.5;
+            leaderX = point.x;
+            leaderY = point.y;
+        });
+
+        if (unsettled) {
+            animationFrame = requestAnimationFrame(renderCursor);
+        }
+    }
+
+    document.addEventListener("pointermove", event => {
+        if (event.pointerType === "touch") {
+            return;
+        }
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+
+        if (!hasPointer) {
+            trailPoints.forEach(point => {
+                point.x = pointerX;
+                point.y = pointerY;
+            });
+            hasPointer = true;
+        }
+
+        cursor.classList.add("is-visible");
+        const target = event.target instanceof Element ? event.target : null;
+        cursor.classList.toggle(
+            "is-interactive",
+            Boolean(target?.closest("a, button, input, textarea, select, summary, [role='tab']"))
+        );
+        if (!animationFrame) {
+            animationFrame = requestAnimationFrame(renderCursor);
+        }
+    });
+
+    document.addEventListener("pointerdown", () => cursor.classList.add("is-pressed"));
+    document.addEventListener("pointerup", () => cursor.classList.remove("is-pressed"));
+    document.addEventListener("pointerout", event => {
+        if (!event.relatedTarget) {
+            cursor.classList.remove("is-visible");
+        }
+    });
+    window.addEventListener("blur", () => cursor.classList.remove("is-visible"));
+}
+
 const toolTabs = Array.from(document.querySelectorAll(".toolTab"));
 
 function activateToolTab(tab) {
@@ -716,6 +794,7 @@ function formatBytes(bytes) {
     return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
+initializeCustomCursor();
 renderRecentLinks();
 if (shareToken) {
     loadPublicShare(shareToken);

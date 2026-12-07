@@ -10,20 +10,60 @@ const shareWorkspace = document.getElementById("shareWorkspace");
 const recentLinksContainer = document.getElementById("recentLinks");
 const shareToken = new URLSearchParams(window.location.search).get("share");
 
-document.querySelectorAll(".toolTab").forEach(tab => {
-    tab.addEventListener("click", () => {
-        document.querySelectorAll(".toolTab").forEach(item => {
-            const selected = item === tab;
-            item.classList.toggle("active", selected);
-            item.setAttribute("aria-selected", String(selected));
-        });
+const toolTabs = Array.from(document.querySelectorAll(".toolTab"));
 
-        document.querySelectorAll(".toolPanel").forEach(panel => {
-            panel.classList.toggle("hidden", panel.id !== tab.dataset.panel);
-            panel.classList.toggle("active", panel.id === tab.dataset.panel);
-        });
+function activateToolTab(tab) {
+    toolTabs.forEach(item => {
+        const selected = item === tab;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+        item.tabIndex = selected ? 0 : -1;
+    });
+
+    document.querySelectorAll(".toolPanel").forEach(panel => {
+        const selected = panel.id === tab.dataset.panel;
+        panel.classList.toggle("hidden", !selected);
+        panel.classList.toggle("active", selected);
+    });
+}
+
+const initialToolTab = toolTabs.find(tab => tab.getAttribute("aria-selected") === "true");
+if (initialToolTab) {
+    activateToolTab(initialToolTab);
+}
+
+toolTabs.forEach(tab => {
+    tab.addEventListener("click", () => activateToolTab(tab));
+    tab.addEventListener("keydown", event => {
+        const currentIndex = toolTabs.indexOf(tab);
+        let nextIndex;
+        if (event.key === "ArrowRight") {
+            nextIndex = (currentIndex + 1) % toolTabs.length;
+        } else if (event.key === "ArrowLeft") {
+            nextIndex = (currentIndex - 1 + toolTabs.length) % toolTabs.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else if (event.key === "End") {
+            nextIndex = toolTabs.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        activateToolTab(toolTabs[nextIndex]);
+        toolTabs[nextIndex].focus();
     });
 });
+
+function openShareTools() {
+    const shareTab = document.getElementById("shareTab");
+    activateToolTab(shareTab);
+    document.getElementById("tools").scrollIntoView({ block: "start" });
+    shareTab.focus({ preventScroll: true });
+}
+
+document.getElementById("accountCta").addEventListener("click", openShareTools);
+document.getElementById("shareCta").addEventListener("click", openShareTools);
 
 function setStatus(element, message, isError = false) {
     element.textContent = message;

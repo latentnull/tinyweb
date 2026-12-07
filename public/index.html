@@ -4,174 +4,333 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#070a08">
-    <title>tinyweb — web tools</title>
+    <meta name="theme-color" content="#f5f7f5">
+    <meta name="description" content="Tinyweb brings useful everyday web tools together: short links, file sharing, pastes, Base64 and QR codes.">
+    <title>tinyweb — useful tools, all in one place</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
 </head>
 
 <body>
     <div class="container" id="appShell">
         <header class="siteHeader">
-            <div class="brand">
-                <pre class="logo" aria-hidden="true">▞█▚
-█▄█
-▚█▞</pre>
-                <div>
-                    <h1>tinyweb</h1>
-                    <p class="subtitle">small tools for the open web</p>
-                </div>
+            <div class="headerShell">
+                <a class="brand" href="/" aria-label="tinyweb home">
+                    <span class="brandMark" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span>
+                    </span>
+                    <span class="brandName">tinyweb<span class="brandPeriod">.</span></span>
+                </a>
+
+                <nav class="primaryNav" aria-label="Main navigation">
+                    <a href="#tools">Tools</a>
+                    <a href="#howItWorks">Why tinyweb</a>
+                    <a href="#footer">About</a>
+                </nav>
+
+                <button class="headerCta" id="accountCta" type="button">
+                    <span>My space</span><span class="buttonArrow" aria-hidden="true">↗</span>
+                </button>
             </div>
-
-            <section class="accountPanel" aria-label="Account">
-                <form id="authForm" class="authForm">
-                    <label>
-                        <span class="srOnly">Email</span>
-                        <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="email">
-                    </label>
-                    <label>
-                        <span class="srOnly">Password</span>
-                        <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="password (12+ characters)">
-                    </label>
-                    <div class="authActions">
-                        <button id="loginBtn" type="submit">sign in</button>
-                        <button id="registerBtn" type="button" class="secondaryButton">create account</button>
-                    </div>
-                </form>
-
-                <div id="accountBar" class="accountBar hidden">
-                    <span id="accountEmail"></span>
-                    <button id="logoutBtn" type="button" class="secondaryButton">sign out</button>
-                </div>
-                <p id="authMessage" class="statusMessage" aria-live="polite"></p>
-            </section>
         </header>
 
-        <nav class="toolTabs" role="tablist" aria-label="Web tools">
-            <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">links</button>
-            <button type="button" class="toolTab" id="shareTab" role="tab" aria-selected="false" aria-controls="sharePanel" data-panel="sharePanel">share</button>
-            <button type="button" class="toolTab" id="utilitiesTab" role="tab" aria-selected="false" aria-controls="utilitiesPanel" data-panel="utilitiesPanel">utilities</button>
-        </nav>
-
         <main>
-            <section id="linksPanel" class="toolPanel active" role="tabpanel" aria-labelledby="linksTab">
-                <div class="toolCard">
-                    <h2>shorten a link</h2>
-                    <label class="srOnly" for="urlInput">URL to shorten</label>
-                    <input id="urlInput" type="url" autocomplete="url" placeholder="paste your url here...">
+            <section class="hero" id="home" aria-labelledby="heroTitle">
+                <div class="heroCopy">
+                    <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> SMALL TOOLS · OPEN WEB · TINYWEB</p>
+                    <h1 id="heroTitle">Useful web tools,<br><span>all in one place.</span></h1>
+                    <p class="heroDescription">Shorten a link, share a file or turn text into a QR code. The handy little tools you reach for, gathered in one calm, simple space.</p>
 
-                    <details class="advanced">
-                        <summary>advanced</summary>
-                        <label class="srOnly" for="customCode">Custom alias</label>
-                        <input id="customCode" type="text" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="custom alias (optional)">
-                        <label class="srOnly" for="expiry">Link expiry</label>
-                        <select id="expiry">
-                            <option value="">never expire</option>
-                            <option value="1">1 day</option>
-                            <option value="7">7 days</option>
-                            <option value="30">30 days</option>
-                        </select>
-                    </details>
+                    <div class="heroActions">
+                        <a class="button buttonDark" href="#tools">Explore the tools <span class="buttonArrow" aria-hidden="true">↗</span></a>
+                        <button class="button buttonLight" id="shareCta" type="button">Share a file <span class="buttonArrow" aria-hidden="true">↗</span></button>
+                    </div>
 
-                    <button id="shortenBtn" type="button">shorten</button>
+                    <div class="heroNotes" aria-label="Tinyweb highlights">
+                        <span><i aria-hidden="true"></i> Free to use</span>
+                        <span><i aria-hidden="true"></i> No account for everyday tools</span>
+                    </div>
+                </div>
 
-                    <div id="result" class="result hidden">
-                        <p class="resultTitle">created ✓</p>
-                        <a id="shortUrl" target="_blank" rel="noopener noreferrer"></a>
-                        <div id="qrcode" class="qrCode"></div>
-                        <div class="buttonRow">
-                            <button id="copyBtn" type="button">copy</button>
-                            <button id="openBtn" type="button">open</button>
-                            <button id="downloadQR" type="button">download QR</button>
+                <div class="heroVisual" role="img" aria-label="A preview of Tinyweb tools">
+                    <div class="visualHalo"></div>
+                    <div class="visualDots" aria-hidden="true"></div>
+                    <div class="visualOrbit orbitOne" aria-hidden="true"></div>
+                    <div class="visualOrbit orbitTwo" aria-hidden="true"></div>
+
+                    <div class="visualTag tagTop"><span class="tagDot"></span> little tools, big help</div>
+                    <article class="previewCard previewLink">
+                        <div class="previewIcon linkIcon" aria-hidden="true">↗</div>
+                        <div class="previewCardCopy">
+                            <span class="previewLabel">SHORT LINK</span>
+                            <strong>tinyweb.link/hello</strong>
+                        </div>
+                        <span class="previewCheck" aria-label="Ready">✓</span>
+                    </article>
+                    <article class="previewCard previewShare">
+                        <div class="previewIcon shareIcon" aria-hidden="true">⇧</div>
+                        <div class="previewCardCopy">
+                            <span class="previewLabel">FILE SHARE</span>
+                            <strong>design-notes.pdf</strong>
+                            <span class="previewMeta">Private · expires in 7 days</span>
+                        </div>
+                    </article>
+                    <div class="previewUtility">
+                        <span class="utilityTile utilityBase" aria-hidden="true">64</span>
+                        <span class="utilityTile utilityQr" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <span class="previewUtilityText"><strong>Useful utilities</strong><small>ready when you are</small></span>
+                        <span class="utilitySpark" aria-hidden="true">✳</span>
+                    </div>
+                    <div class="visualCaption"><span class="captionPulse"></span> Your web toolkit, in one place</div>
+                </div>
+
+                <div class="heroScroll" aria-hidden="true"><span></span> SCROLL TO EXPLORE</div>
+            </section>
+
+            <section class="toolSection" id="tools" aria-labelledby="toolsTitle">
+                <div class="sectionHeading">
+                    <div>
+                        <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> THE TINYWEB TOOLKIT</p>
+                        <h2 id="toolsTitle">A small toolkit.<br><span>Always within reach.</span></h2>
+                    </div>
+                    <p class="sectionIntro">Pick a tool and get straight to it. No clutter, no fuss — just the useful bits.</p>
+                </div>
+
+                <nav class="toolTabs" role="tablist" aria-label="Web tools">
+                    <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">
+                        <span class="tabIcon" aria-hidden="true">↗</span> Links
+                    </button>
+                    <button type="button" class="toolTab" id="shareTab" role="tab" aria-selected="false" aria-controls="sharePanel" data-panel="sharePanel">
+                        <span class="tabIcon" aria-hidden="true">⇧</span> Share
+                    </button>
+                    <button type="button" class="toolTab" id="utilitiesTab" role="tab" aria-selected="false" aria-controls="utilitiesPanel" data-panel="utilitiesPanel">
+                        <span class="tabIcon" aria-hidden="true">⌘</span> Utilities
+                    </button>
+                </nav>
+
+                <section id="linksPanel" class="toolPanel active" role="tabpanel" aria-labelledby="linksTab">
+                    <div class="panelIntro">
+                        <div>
+                            <p class="eyebrow">01 / SHORT LINKS</p>
+                            <h3>Make long links<br><span>feel a little lighter.</span></h3>
+                            <p>Turn a long address into a neat link you can share anywhere.</p>
+                        </div>
+                        <div class="panelBadge"><span class="badgePulse"></span> quick &amp; easy</div>
+                    </div>
+
+                    <div class="panelGrid">
+                        <div class="toolCard linkToolCard">
+                            <div class="cardTopline"><span>CREATE A SHORT LINK</span><span class="cardStep">01</span></div>
+                            <label class="srOnly" for="urlInput">URL to shorten</label>
+                            <input id="urlInput" type="url" autocomplete="url" placeholder="Paste your long URL here...">
+
+                            <details class="advanced">
+                                <summary>More options <span aria-hidden="true">+</span></summary>
+                                <div class="advancedFields">
+                                    <label class="srOnly" for="customCode">Custom alias</label>
+                                    <input id="customCode" type="text" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="Custom alias (optional)">
+                                    <label class="srOnly" for="expiry">Link expiry</label>
+                                    <select id="expiry">
+                                        <option value="">Never expire</option>
+                                        <option value="1">1 day</option>
+                                        <option value="7">7 days</option>
+                                        <option value="30">30 days</option>
+                                    </select>
+                                </div>
+                            </details>
+
+                            <button id="shortenBtn" class="actionButton" type="button">Shorten link <span aria-hidden="true">↗</span></button>
+
+                            <div id="result" class="result hidden">
+                                <p class="resultTitle">Your link is ready</p>
+                                <a id="shortUrl" target="_blank" rel="noopener noreferrer"></a>
+                                <div id="qrcode" class="qrCode"></div>
+                                <div class="buttonRow">
+                                    <button id="copyBtn" type="button">Copy</button>
+                                    <button id="openBtn" type="button">Open</button>
+                                    <button id="downloadQR" type="button">Download QR</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <details id="recentSection" class="toolCard recentSection" open>
+                            <summary><span class="recentIcon" aria-hidden="true">↻</span><span><strong>Your recent links</strong><small>Saved on this device</small></span><span class="summaryArrow" aria-hidden="true">⌄</span></summary>
+                            <div id="recentLinks" aria-live="polite"></div>
+                        </details>
+                    </div>
+                </section>
+
+                <section id="sharePanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="shareTab">
+                    <div class="panelIntro">
+                        <div>
+                            <p class="eyebrow">02 / SHARE PRIVATELY</p>
+                            <h3>Send a file or a note.<br><span>Let the link do the rest.</span></h3>
+                            <p>Private file storage and unlisted paste links, with an expiry you choose.</p>
+                        </div>
+                        <div class="panelBadge"><span class="badgePulse"></span> private by default</div>
+                    </div>
+
+                    <p id="shareLoginPrompt" class="notice"><span class="noticeIcon" aria-hidden="true">↗</span><span>Sign in to create a share. Anyone with your unlisted link can open it until it expires.</span></p>
+
+                    <section class="toolCard accountPanel" aria-label="Account">
+                        <form id="authForm" class="authForm">
+                            <div class="accountIntro"><strong>Your tinyweb space</strong><span>Sign in or make an account to manage your shares.</span></div>
+                            <label>
+                                <span class="srOnly">Email</span>
+                                <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="Email address">
+                            </label>
+                            <label>
+                                <span class="srOnly">Password</span>
+                                <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Password (12+ characters)">
+                            </label>
+                            <div class="authActions">
+                                <button id="loginBtn" class="actionButton" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+                                <button id="registerBtn" type="button" class="secondaryButton">Create account</button>
+                            </div>
+                        </form>
+
+                        <div id="accountBar" class="accountBar" hidden>
+                            <span class="accountAvatar" aria-hidden="true">t.</span>
+                            <span class="accountDetails"><strong id="accountEmail"></strong><small>Signed in to tinyweb</small></span>
+                            <button id="logoutBtn" type="button" class="secondaryButton">Sign out</button>
+                        </div>
+                        <p id="authMessage" class="statusMessage" aria-live="polite"></p>
+                    </section>
+
+                    <div id="shareWorkspace" class="shareWorkspace" hidden>
+                        <div class="shareCards">
+                            <div class="toolCard">
+                                <div class="cardTopline"><span>SHARE A FILE</span><span class="cardStep">A</span></div>
+                                <p class="helpText">Private storage · 100 MB maximum · expires automatically</p>
+                                <label for="fileInput">Choose a file</label>
+                                <input id="fileInput" type="file">
+                                <label class="srOnly" for="fileExpiry">File share expiry</label>
+                                <select id="fileExpiry">
+                                    <option value="1">Expires in 1 day</option>
+                                    <option value="7" selected>Expires in 7 days</option>
+                                    <option value="30">Expires in 30 days</option>
+                                </select>
+                                <button id="uploadFileBtn" class="actionButton" type="button">Upload and share <span aria-hidden="true">↗</span></button>
+                                <progress id="uploadProgress" class="hidden" max="100" value="0"></progress>
+                                <p id="fileStatus" class="statusMessage" aria-live="polite"></p>
+                            </div>
+
+                            <div class="toolCard">
+                                <div class="cardTopline"><span>SHARE A NOTE</span><span class="cardStep">B</span></div>
+                                <label class="srOnly" for="pasteTitle">Paste title</label>
+                                <input id="pasteTitle" type="text" maxlength="120" placeholder="Give your note a title (optional)">
+                                <label class="srOnly" for="pasteContent">Text to share</label>
+                                <textarea id="pasteContent" maxlength="100000" rows="7" placeholder="Write or paste something here..."></textarea>
+                                <label class="srOnly" for="pasteExpiry">Paste expiry</label>
+                                <select id="pasteExpiry">
+                                    <option value="1">Expires in 1 day</option>
+                                    <option value="7" selected>Expires in 7 days</option>
+                                    <option value="30">Expires in 30 days</option>
+                                </select>
+                                <button id="createPasteBtn" class="actionButton" type="button">Create paste link <span aria-hidden="true">↗</span></button>
+                                <p id="pasteStatus" class="statusMessage" aria-live="polite"></p>
+                            </div>
+                        </div>
+
+                        <div class="toolCard sharesCard">
+                            <div class="cardTopline"><span>YOUR SHARES</span><span class="cardStep">↗</span></div>
+                            <div id="myShares" aria-live="polite"></div>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <details id="recentSection" class="toolCard recentSection">
-                    <summary>recent links</summary>
-                    <div id="recentLinks" aria-live="polite"></div>
-                </details>
+                <section id="utilitiesPanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="utilitiesTab">
+                    <div class="panelIntro">
+                        <div>
+                            <p class="eyebrow">03 / QUICK UTILITIES</p>
+                            <h3>Little helpers.<br><span>Right when you need them.</span></h3>
+                            <p>Encode a snippet or make a QR code. These run right here in your browser.</p>
+                        </div>
+                        <div class="panelBadge"><span class="badgePulse"></span> stays in your browser</div>
+                    </div>
+
+                    <div class="utilityCards">
+                        <div class="toolCard">
+                            <div class="cardTopline"><span>BASE64</span><span class="cardStep">01</span></div>
+                            <h3 class="cardTitle">Text in, text out.</h3>
+                            <label class="srOnly" for="base64Input">Text or Base64 input</label>
+                            <textarea id="base64Input" rows="5" placeholder="Enter text or Base64..."></textarea>
+                            <div class="buttonRow">
+                                <button id="encodeBase64Btn" type="button">Encode</button>
+                                <button id="decodeBase64Btn" type="button">Decode</button>
+                            </div>
+                            <label class="srOnly" for="base64Output">Base64 result</label>
+                            <textarea id="base64Output" rows="5" readonly placeholder="Your result appears here..."></textarea>
+                            <p id="base64Status" class="statusMessage" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard">
+                            <div class="cardTopline"><span>QR CODE</span><span class="cardStep">02</span></div>
+                            <h3 class="cardTitle">Make it scan-ready.</h3>
+                            <label class="srOnly" for="qrInput">Text or URL for QR code</label>
+                            <textarea id="qrInput" rows="3" placeholder="Enter text or a URL..."></textarea>
+                            <button id="createQRBtn" class="actionButton" type="button">Create QR code <span aria-hidden="true">↗</span></button>
+                            <div class="qrOutput">
+                                <div id="utilityQRCode" class="qrCode"></div>
+                                <button id="downloadUtilityQR" class="secondaryButton hidden" type="button">Download QR</button>
+                            </div>
+                            <p id="qrStatus" class="statusMessage" aria-live="polite"></p>
+                        </div>
+                    </div>
+                </section>
             </section>
 
-            <section id="sharePanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="shareTab">
-                <p id="shareLoginPrompt" class="notice">Sign in to upload files and create expiring paste links. Anyone with a share link can open it until it expires.</p>
-
-                <div id="shareWorkspace" class="hidden">
-                    <div class="toolCard">
-                        <h2>share a file</h2>
-                        <p class="helpText">Private storage · 100 MB maximum · expires automatically</p>
-                        <label for="fileInput">Choose a file</label>
-                        <input id="fileInput" type="file">
-                        <label class="srOnly" for="fileExpiry">File share expiry</label>
-                        <select id="fileExpiry">
-                            <option value="1">expires in 1 day</option>
-                            <option value="7" selected>expires in 7 days</option>
-                            <option value="30">expires in 30 days</option>
-                        </select>
-                        <button id="uploadFileBtn" type="button">upload and share</button>
-                        <progress id="uploadProgress" class="hidden" max="100" value="0"></progress>
-                        <p id="fileStatus" class="statusMessage" aria-live="polite"></p>
+            <section class="aboutSection" id="howItWorks" aria-labelledby="aboutTitle">
+                <div class="sectionHeading aboutHeading">
+                    <div>
+                        <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> MADE FOR LITTLE TASKS</p>
+                        <h2 id="aboutTitle">Simple by design.<br><span>Useful by nature.</span></h2>
                     </div>
-
-                    <div class="toolCard">
-                        <h2>share text</h2>
-                        <label class="srOnly" for="pasteTitle">Paste title</label>
-                        <input id="pasteTitle" type="text" maxlength="120" placeholder="title (optional)">
-                        <label class="srOnly" for="pasteContent">Text to share</label>
-                        <textarea id="pasteContent" maxlength="100000" rows="7" placeholder="write or paste text here..."></textarea>
-                        <label class="srOnly" for="pasteExpiry">Paste expiry</label>
-                        <select id="pasteExpiry">
-                            <option value="1">expires in 1 day</option>
-                            <option value="7" selected>expires in 7 days</option>
-                            <option value="30">expires in 30 days</option>
-                        </select>
-                        <button id="createPasteBtn" type="button">create paste link</button>
-                        <p id="pasteStatus" class="statusMessage" aria-live="polite"></p>
-                    </div>
-
-                    <div class="toolCard">
-                        <h2>your shares</h2>
-                        <div id="myShares" aria-live="polite"></div>
-                    </div>
+                    <p class="sectionIntro">Every tool should feel straightforward. Open it, do the thing, get on with your day.</p>
                 </div>
-            </section>
-
-            <section id="utilitiesPanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="utilitiesTab">
-                <div class="toolCard">
-                    <h2>base64</h2>
-                    <label class="srOnly" for="base64Input">Text or Base64 input</label>
-                    <textarea id="base64Input" rows="5" placeholder="enter text or Base64..."></textarea>
-                    <div class="buttonRow">
-                        <button id="encodeBase64Btn" type="button">encode</button>
-                        <button id="decodeBase64Btn" type="button">decode</button>
-                    </div>
-                    <label class="srOnly" for="base64Output">Base64 result</label>
-                    <textarea id="base64Output" rows="5" readonly placeholder="result"></textarea>
-                    <p id="base64Status" class="statusMessage" aria-live="polite"></p>
-                </div>
-
-                <div class="toolCard">
-                    <h2>QR code</h2>
-                    <label class="srOnly" for="qrInput">Text or URL for QR code</label>
-                    <textarea id="qrInput" rows="3" placeholder="enter text or a URL..."></textarea>
-                    <button id="createQRBtn" type="button">create QR code</button>
-                    <div id="utilityQRCode" class="qrCode"></div>
-                    <button id="downloadUtilityQR" class="hidden" type="button">download QR</button>
-                    <p id="qrStatus" class="statusMessage" aria-live="polite"></p>
+                <div class="featureGrid">
+                    <article class="featureCard">
+                        <span class="featureNumber">01</span>
+                        <span class="featureIcon" aria-hidden="true">↗</span>
+                        <h3>Less link, more room.</h3>
+                        <p>Create short links, keep your recent ones handy, and make QR codes to share them offline.</p>
+                    </article>
+                    <article class="featureCard featureCardGreen">
+                        <span class="featureNumber">02</span>
+                        <span class="featureIcon" aria-hidden="true">⇧</span>
+                        <h3>Share, then let go.</h3>
+                        <p>Send a file or a note with a private, unlisted link that expires when you choose.</p>
+                    </article>
+                    <article class="featureCard">
+                        <span class="featureNumber">03</span>
+                        <span class="featureIcon" aria-hidden="true">64</span>
+                        <h3>Handy things, close by.</h3>
+                        <p>Encode or decode Base64 and make a downloadable QR code without leaving the page.</p>
+                    </article>
                 </div>
             </section>
         </main>
 
-        <section id="publicShare" class="toolCard hidden" aria-live="polite">
-            <a href="/" class="backLink">← tinyweb tools</a>
+        <section id="publicShare" class="publicShare toolCard hidden" aria-live="polite">
+            <a href="/" class="backLink">← Back to tinyweb tools</a>
+            <p class="eyebrow">A TINYWEB SHARE</p>
             <h2 id="publicShareTitle">Shared content</h2>
             <p id="publicShareStatus" class="statusMessage"></p>
             <pre id="publicPaste" class="sharedPaste hidden"></pre>
-            <a id="publicDownload" class="downloadLink hidden">download file</a>
+            <a id="publicDownload" class="downloadLink hidden">Download file</a>
             <p id="publicShareExpiry" class="helpText"></p>
         </section>
 
-        <footer class="footer">node · express · prisma · vercel</footer>
+        <footer class="footer" id="footer">
+            <a class="brand footerBrand" href="/" aria-label="tinyweb home">
+                <span class="brandMark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span class="brandName">tinyweb<span class="brandPeriod">.</span></span>
+            </a>
+            <p>Small tools for the open web.</p>
+            <a class="footerTop" href="#home">Back to top ↑</a>
+        </footer>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>

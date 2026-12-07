@@ -9,6 +9,10 @@ app.use(express.json());
 
 app.use(express.static(path.join(__dirname, "../public")));
 
+app.get("/health", (req, res) => {
+    res.json({ status: "ok" });
+});
+
 // API routes
 app.use("/", urlRoutes);
 

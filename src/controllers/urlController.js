@@ -16,15 +16,29 @@ const shortenUrl = async (req, res) => {
                 message: "URL is required",
             });
         }
+        let parsedUrl;
         try {
-            new URL(url);
+            parsedUrl = new URL(url);
         } catch {
             return res.status(400).json({
                 message: "Invalid URL",
             });
         }
+
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+            return res.status(400).json({
+                message: "Only HTTP and HTTPS URLs are supported",
+            });
+        }
+
         let shortCode;
         if (customCode) {
+            if (typeof customCode !== "string" || !/^[A-Za-z0-9_-]{3,32}$/.test(customCode)) {
+                return res.status(400).json({
+                    message: "Custom aliases must be 3-32 letters, numbers, hyphens, or underscores",
+                });
+            }
+
             const existing = await findByShortCode(customCode);
             if (existing) {
                 return res.status(409).json({
@@ -49,14 +63,21 @@ const shortenUrl = async (req, res) => {
             expiresAt.setDate(expiresAt.getDate() + Number(expiry));
             }
         const newUrl = await createShortUrl(url, shortCode, expiresAt);
-        
+
+        const vercelBaseUrl = process.env.VERCEL_ENV === "production"
+            ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+            : process.env.VERCEL_URL;
+        const baseUrl = (process.env.BASE_URL || (vercelBaseUrl
+            ? `https://${vercelBaseUrl}`
+            : `http://localhost:${process.env.PORT || 3000}`)).replace(/\/+$/, "");
+
         res.status(201).json({
             success: true,
             message: "Short URL created successfully",
             data: {
                 originalUrl: newUrl.originalUrl,
                 shortCode: newUrl.shortCode,
-                shortUrl: `${process.env.BASE_URL || "http://localhost:3000"}/${newUrl.shortCode}`,
+                shortUrl: `${baseUrl}/${newUrl.shortCode}`,
             },
         });
 

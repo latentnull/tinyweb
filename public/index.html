@@ -32,7 +32,8 @@
 
     <input
         id="urlInput"
-        type="text"
+        type="url"
+        autocomplete="url"
         placeholder="paste your url here...">
 
     <details class="advanced">
@@ -42,6 +43,8 @@
         <input
             id="customCode"
             type="text"
+            maxlength="32"
+            pattern="[A-Za-z0-9_-]{3,32}"
             placeholder="custom alias (optional)">
 
         <select id="expiry">
@@ -63,7 +66,7 @@
             created ✓
         </p>
 
-        <a id="shortUrl" target="_blank"></a>
+        <a id="shortUrl" target="_blank" rel="noopener noreferrer"></a>
 
         <div id="qrcode"></div>
 
@@ -83,12 +86,12 @@
 
         <summary>recent links</summary>
 
-        <div id="recentLinks"></div>
+        <div id="recentLinks" aria-live="polite"></div>
 
     </details>
 
     <div class="footer">
-        node • express • prisma • railway
+        node • express • prisma • vercel
     </div>
 
 </div>

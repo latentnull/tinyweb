@@ -179,25 +179,41 @@ details[open] summary::after{
     align-items:center;
     border-bottom:1px solid #1d2923;
     padding-bottom:10px;
+    gap:10px;
 }
 
-.recentItem span{
+.recentItem a{
     color:#d7ffe2;
     font-size:11px;
+    overflow-wrap:anywhere;
+    text-decoration:none;
 }
 
-.recentItem button{
+.recentActions{
+    display:flex;
+    gap:8px;
+    flex-shrink:0;
+}
+
+.recentActions button{
     background:none;
     border:none;
     color:#7f9689;
     padding:4px;
     width:auto;
     min-width:auto;
+    font-size:10px;
 }
 
-.recentItem button:hover{
+.recentActions button:hover{
     color:#fff;
     background:none;
+}
+
+.recentStats{
+    color:#7f9689;
+    font-size:10px;
+    text-align:left;
 }
 
 a:hover{
@@ -265,6 +281,16 @@ a:hover{
 
     .actions button{
         width:100%;
+    }
+
+    .recentItem{
+        align-items:flex-start;
+        flex-direction:column;
+    }
+
+    .recentActions{
+        width:100%;
+        justify-content:space-between;
     }
 
 }

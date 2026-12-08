@@ -2,6 +2,8 @@ import { upload } from "@vercel/blob/client";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_GUEST_FILE_BYTES = 25 * 1024 * 1024;
+const accountCta = document.getElementById("accountCta");
+const accountMenu = document.getElementById("accountMenu");
 const authForm = document.getElementById("authForm");
 const accountBar = document.getElementById("accountBar");
 const accountEmail = document.getElementById("accountEmail");
@@ -319,7 +321,36 @@ function openShareTools() {
     shareTab.focus({ preventScroll: true });
 }
 
-document.getElementById("accountCta").addEventListener("click", openShareTools);
+function setAccountMenuOpen(isOpen) {
+    accountMenu.hidden = !isOpen;
+    accountCta.setAttribute("aria-expanded", String(isOpen));
+}
+
+accountCta.addEventListener("click", () => {
+    setAccountMenuOpen(accountMenu.hidden);
+});
+
+document.addEventListener("pointerdown", event => {
+    if (!accountMenu.hidden
+        && !accountMenu.contains(event.target)
+        && !accountCta.contains(event.target)) {
+        setAccountMenuOpen(false);
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !accountMenu.hidden) {
+        setAccountMenuOpen(false);
+        accountCta.focus();
+    }
+});
+
+accountMenu.addEventListener("focusout", event => {
+    if (event.relatedTarget && !accountMenu.contains(event.relatedTarget) && event.relatedTarget !== accountCta) {
+        setAccountMenuOpen(false);
+    }
+});
+
 document.getElementById("shareCta").addEventListener("click", openShareTools);
 
 function setStatus(element, message, isError = false) {

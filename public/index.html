@@ -30,9 +30,35 @@
                     <a href="#footer">About</a>
                 </nav>
 
-                <button class="headerCta" id="accountCta" type="button">
-                    <span>My space</span><span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span>
+                <button class="headerCta" id="accountCta" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu">
+                    <span>My space</span><span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span>
                 </button>
+                <div class="accountMenu toolCard" id="accountMenu" role="region" aria-label="My space account options" hidden>
+                    <div class="accountMenuHeading">
+                        <strong>Your tinyweb space</strong>
+                        <span>Sign in or create an account to manage your shares.</span>
+                    </div>
+                    <form id="authForm" class="authForm">
+                        <label>
+                            <span class="srOnly">Email</span>
+                            <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="Email address" required>
+                        </label>
+                        <label>
+                            <span class="srOnly">Password</span>
+                            <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Password (12+ characters)" required>
+                        </label>
+                        <div class="authActions">
+                            <button id="loginBtn" class="actionButton" type="submit">Sign in</button>
+                            <button id="registerBtn" type="button" class="secondaryButton">Sign up</button>
+                        </div>
+                    </form>
+                    <div id="accountBar" class="accountBar" hidden>
+                        <span class="accountAvatar" aria-hidden="true">t.</span>
+                        <span class="accountDetails"><strong id="accountEmail"></strong><small>Signed in to tinyweb</small></span>
+                        <button id="logoutBtn" type="button" class="secondaryButton">Sign out</button>
+                    </div>
+                    <p id="authMessage" class="statusMessage" aria-live="polite"></p>
+                </div>
             </div>
         </header>
 
@@ -167,31 +193,6 @@
                     </div>
 
                     <p id="shareLoginPrompt" class="notice"><span class="noticeIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg></span><span>No account needed for files up to 25 MB or clipboard sharing by code. Sign in for 100 MB file shares and share management.</span></p>
-
-                    <section class="toolCard accountPanel" aria-label="Account">
-                        <form id="authForm" class="authForm">
-                            <div class="accountIntro"><strong>Your tinyweb space</strong><span>Sign in or make an account to manage your shares.</span></div>
-                            <label>
-                                <span class="srOnly">Email</span>
-                                <input id="emailInput" type="email" autocomplete="email" maxlength="254" placeholder="Email address" required>
-                            </label>
-                            <label>
-                                <span class="srOnly">Password</span>
-                                <input id="passwordInput" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Password (12+ characters)" required>
-                            </label>
-                            <div class="authActions">
-                                <button id="loginBtn" class="actionButton" type="submit">Sign in <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"></path><path d="m10 17 5-5-5-5m5 5H3"></path></svg></span></button>
-                                <button id="registerBtn" type="button" class="secondaryButton">Create account</button>
-                            </div>
-                        </form>
-
-                        <div id="accountBar" class="accountBar" hidden>
-                            <span class="accountAvatar" aria-hidden="true">t.</span>
-                            <span class="accountDetails"><strong id="accountEmail"></strong><small>Signed in to tinyweb</small></span>
-                            <button id="logoutBtn" type="button" class="secondaryButton">Sign out</button>
-                        </div>
-                        <p id="authMessage" class="statusMessage" aria-live="polite"></p>
-                    </section>
 
                     <div id="shareWorkspace" class="shareWorkspace">
                         <div class="shareCards">

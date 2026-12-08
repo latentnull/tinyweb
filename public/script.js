@@ -1,4 +1,18 @@
 import { upload } from "@vercel/blob/client";
+import {
+    bindFileDropZone,
+    copyText,
+    downloadBlob,
+    formatFileSize,
+    getFilesFromInput,
+    resetTextTool
+} from "./localToolSupport.js";
+import {
+    filterToolCatalog,
+    getToolCategories,
+    toolCatalog
+} from "./toolCatalog.js";
+import { formatJson } from "./jsonFormatter.js";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_GUEST_FILE_BYTES = 25 * 1024 * 1024;
@@ -311,6 +325,92 @@ toolTabs.forEach(tab => {
         event.preventDefault();
         activateToolTab(toolTabs[nextIndex]);
         toolTabs[nextIndex].focus();
+    });
+});
+
+const toolSearch = document.getElementById("toolSearch");
+const toolCategories = document.getElementById("toolCategories");
+const toolCatalogResults = document.getElementById("toolCatalogResults");
+const toolCatalogEmpty = document.getElementById("toolCatalogEmpty");
+
+getToolCategories().forEach((category, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "toolCategoryButton";
+    button.textContent = category;
+    button.dataset.category = category;
+    button.setAttribute("aria-pressed", String(index === 0));
+    button.addEventListener("click", () => {
+        toolCategories.querySelectorAll(".toolCategoryButton").forEach(item => {
+            item.setAttribute("aria-pressed", String(item === button));
+        });
+        renderToolCatalog();
+    });
+    toolCategories.appendChild(button);
+});
+
+function renderToolCatalog() {
+    const selectedCategory = toolCategories.querySelector('[aria-pressed="true"]').dataset.category;
+    const matches = filterToolCatalog(toolSearch.value, selectedCategory);
+    toolCatalogResults.replaceChildren();
+
+    matches.forEach(tool => {
+        const entry = document.createElement("div");
+        entry.className = "toolCatalogEntry";
+        entry.setAttribute("role", "listitem");
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "toolCatalogItem";
+        button.dataset.toolId = tool.id;
+
+        const category = document.createElement("span");
+        category.className = "toolCatalogCategory";
+        category.textContent = tool.category;
+
+        const name = document.createElement("strong");
+        name.textContent = tool.name;
+
+        const description = document.createElement("p");
+        description.className = "toolCatalogDescription";
+        description.textContent = tool.description;
+
+        const processing = document.createElement("span");
+        processing.className = "toolCatalogProcessing";
+        processing.dataset.processing = tool.processing;
+        processing.textContent = tool.processingLabel;
+
+        button.append(category, name, description, processing);
+        entry.appendChild(button);
+        toolCatalogResults.appendChild(entry);
+    });
+
+    toolCatalogEmpty.hidden = matches.length > 0;
+}
+
+toolSearch.addEventListener("input", renderToolCatalog);
+renderToolCatalog();
+
+toolCatalogResults.addEventListener("click", event => {
+    const button = event.target.closest("[data-tool-id]");
+    if (!button) {
+        return;
+    }
+
+    const tool = toolCatalog.find(item => item.id === button.dataset.toolId);
+    const target = tool && document.querySelector(tool.route);
+    const panel = target && target.closest(".toolPanel");
+    const tab = panel && toolTabs.find(item => item.dataset.panel === panel.id);
+    if (!target || !tab) {
+        console.error(`Tool catalog route is unavailable for ${button.dataset.toolId}.`);
+        return;
+    }
+
+    activateToolTab(tab);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });
 });
 
@@ -630,10 +730,30 @@ function downloadQrImage(container, fileName) {
     return true;
 }
 
+const fileInput = document.getElementById("fileInput");
+const fileStatus = document.getElementById("fileStatus");
+let droppedFile = null;
+
+fileInput.addEventListener("change", () => {
+    droppedFile = null;
+    const file = getFilesFromInput(fileInput)[0];
+    setStatus(
+        fileStatus,
+        file ? `${file.name} (${formatFileSize(file.size)}) selected. Click Upload and share to upload it.` : ""
+    );
+});
+
+bindFileDropZone(document.getElementById("fileDropZone"), files => {
+    droppedFile = files[0];
+    fileInput.value = "";
+    const size = formatFileSize(droppedFile.size);
+    const selection = `${droppedFile.name} (${size}) selected. Click Upload and share to upload it.`;
+    setStatus(fileStatus, files.length > 1 ? `First file selected. ${selection}` : selection);
+});
+
 document.getElementById("uploadFileBtn").addEventListener("click", async () => {
-    const fileInput = document.getElementById("fileInput");
-    const file = fileInput.files[0];
-    const status = document.getElementById("fileStatus");
+    const file = droppedFile || getFilesFromInput(fileInput)[0];
+    const status = fileStatus;
     const progress = document.getElementById("uploadProgress");
     const button = document.getElementById("uploadFileBtn");
     const fileLimit = signedInUser ? MAX_FILE_BYTES : MAX_GUEST_FILE_BYTES;
@@ -679,6 +799,7 @@ document.getElementById("uploadFileBtn").addEventListener("click", async () => {
         }
         await copyShareLink(data.share.shareUrl, status);
         fileInput.value = "";
+        droppedFile = null;
     } catch (err) {
         setStatus(status, err.message, true);
     } finally {
@@ -840,23 +961,127 @@ async function loadShares() {
 
 document.getElementById("encodeBase64Btn").addEventListener("click", () => {
     const input = document.getElementById("base64Input").value;
+    const output = document.getElementById("base64Output");
+    output.value = "";
     const bytes = new TextEncoder().encode(input);
     let binary = "";
     bytes.forEach(byte => { binary += String.fromCharCode(byte); });
-    document.getElementById("base64Output").value = btoa(binary);
+    output.value = btoa(binary);
     setStatus(document.getElementById("base64Status"), "Text encoded.");
 });
 
 document.getElementById("decodeBase64Btn").addEventListener("click", () => {
+    const output = document.getElementById("base64Output");
+    output.value = "";
     try {
         const input = document.getElementById("base64Input").value.replace(/\s+/g, "");
         const binary = atob(input);
         const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-        document.getElementById("base64Output").value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        output.value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
         setStatus(document.getElementById("base64Status"), "Base64 decoded.");
     } catch {
         setStatus(document.getElementById("base64Status"), "Input is not valid UTF-8 Base64.", true);
     }
+});
+
+document.getElementById("copyBase64Output").addEventListener("click", async () => {
+    const output = document.getElementById("base64Output").value;
+    const status = document.getElementById("base64Status");
+    if (!output) {
+        setStatus(status, "Create an output first.", true);
+        return;
+    }
+
+    try {
+        await copyText(output);
+        setStatus(status, "Output copied.");
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("downloadBase64Output").addEventListener("click", () => {
+    const output = document.getElementById("base64Output").value;
+    const status = document.getElementById("base64Status");
+    if (!output) {
+        setStatus(status, "Create an output first.", true);
+        return;
+    }
+
+    try {
+        downloadBlob(new Blob([output], { type: "text/plain;charset=utf-8" }), "tinyweb-base64.txt");
+        setStatus(status, "Output downloaded.");
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("resetBase64Tool").addEventListener("click", () => {
+    resetTextTool({
+        inputs: [document.getElementById("base64Input")],
+        outputs: [document.getElementById("base64Output")],
+        statusElements: [document.getElementById("base64Status")]
+    });
+});
+
+function runJsonFormatter(compact) {
+    const input = document.getElementById("jsonInput").value;
+    const output = document.getElementById("jsonOutput");
+    const status = document.getElementById("jsonStatus");
+    const selectedIndent = document.getElementById("jsonIndent").value;
+    const indent = selectedIndent === "tab" ? "\t" : Number(selectedIndent);
+    output.value = "";
+
+    try {
+        output.value = formatJson(input, { compact, indent });
+        setStatus(status, compact ? "JSON minified." : "JSON formatted.");
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+}
+
+document.getElementById("formatJsonBtn").addEventListener("click", () => runJsonFormatter(false));
+document.getElementById("minifyJsonBtn").addEventListener("click", () => runJsonFormatter(true));
+
+document.getElementById("copyJsonOutput").addEventListener("click", async () => {
+    const output = document.getElementById("jsonOutput").value;
+    const status = document.getElementById("jsonStatus");
+    if (!output) {
+        setStatus(status, "Format JSON first.", true);
+        return;
+    }
+
+    try {
+        await copyText(output);
+        setStatus(status, "Output copied.");
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("downloadJsonOutput").addEventListener("click", () => {
+    const output = document.getElementById("jsonOutput").value;
+    const status = document.getElementById("jsonStatus");
+    if (!output) {
+        setStatus(status, "Format JSON first.", true);
+        return;
+    }
+
+    try {
+        downloadBlob(new Blob([output], { type: "application/json;charset=utf-8" }), "tinyweb-json.json");
+        setStatus(status, "Output downloaded.");
+    } catch (err) {
+        setStatus(status, err.message, true);
+    }
+});
+
+document.getElementById("resetJsonTool").addEventListener("click", () => {
+    resetTextTool({
+        inputs: [document.getElementById("jsonInput")],
+        outputs: [document.getElementById("jsonOutput")],
+        statusElements: [document.getElementById("jsonStatus")]
+    });
+    document.getElementById("jsonIndent").value = "2";
 });
 
 document.getElementById("createQRBtn").addEventListener("click", () => {
@@ -899,7 +1124,7 @@ async function loadPublicShare(token) {
         } else if (data.kind === "FILE") {
             const download = document.getElementById("publicDownload");
             download.href = `/api/shares/${encodeURIComponent(token)}/download`;
-            download.textContent = `Download ${data.fileName} (${formatBytes(data.sizeBytes)})`;
+            download.textContent = `Download ${data.fileName} (${formatFileSize(data.sizeBytes)})`;
             download.classList.remove("hidden");
         } else {
             throw new Error("Unsupported share type");
@@ -907,20 +1132,6 @@ async function loadPublicShare(token) {
     } catch (err) {
         setStatus(document.getElementById("publicShareStatus"), err.message, true);
     }
-}
-
-function formatBytes(bytes) {
-    if (!Number.isFinite(bytes) || bytes < 0) {
-        return "";
-    }
-    const units = ["B", "KB", "MB", "GB"];
-    let value = bytes;
-    let unitIndex = 0;
-    while (value >= 1024 && unitIndex < units.length - 1) {
-        value /= 1024;
-        unitIndex += 1;
-    }
-    return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
 initializeCustomCursor();

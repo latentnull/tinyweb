@@ -118,6 +118,21 @@
                     <p class="sectionIntro">Pick a tool and get straight to it. No clutter, no fuss — just the useful bits.</p>
                 </div>
 
+                <section class="toolFinder" aria-labelledby="toolFinderTitle">
+                    <div class="toolFinderHeader">
+                        <div>
+                            <p class="eyebrow">FIND A TOOL</p>
+                            <h3 id="toolFinderTitle">What would you like to do?</h3>
+                        </div>
+                        <label class="toolSearchLabel" for="toolSearch">Search tools
+                            <input id="toolSearch" type="search" autocomplete="off" placeholder="Try “QR” or “share”">
+                        </label>
+                    </div>
+                    <div id="toolCategories" class="toolCategories" role="group" aria-label="Filter tools"></div>
+                    <div id="toolCatalogResults" class="toolCatalogResults" role="list" aria-live="polite"></div>
+                    <p id="toolCatalogEmpty" class="toolCatalogEmpty" role="status" hidden>No tools match that search. Try another word or category.</p>
+                </section>
+
                 <nav class="toolTabs" role="tablist" aria-label="Web tools">
                     <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">
                         <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></span> Links
@@ -199,6 +214,10 @@
                             <div class="toolCard fileShareCard">
                                 <div class="cardTopline"><span>SHARE A FILE</span><span class="cardStep" aria-hidden="true">A</span></div>
                                 <p id="fileShareHint" class="helpText">No account needed for files up to 25 MB · sign in for files up to 100 MB</p>
+                                <div id="fileDropZone" class="fileDropZone" aria-label="Drop a file to select it">
+                                    <strong>Drop a file here</strong>
+                                    <span>It will upload only after you choose “Upload and share”.</span>
+                                </div>
                                 <label for="fileInput">Choose a file</label>
                                 <input id="fileInput" type="file">
                                 <label class="srOnly" for="fileExpiry">File share expiry</label>
@@ -265,31 +284,61 @@
                     </div>
 
                     <div class="utilityCards">
-                        <div class="toolCard">
+                        <div class="toolCard localToolCard" data-tool-id="base64">
                             <div class="cardTopline"><span>BASE64</span><span class="cardStep">01</span></div>
                             <h3 class="cardTitle">Text in, text out.</h3>
                             <label class="srOnly" for="base64Input">Text or Base64 input</label>
-                            <textarea id="base64Input" rows="5" placeholder="Enter text or Base64..."></textarea>
-                            <div class="buttonRow">
+                            <textarea id="base64Input" class="localToolInput" rows="5" placeholder="Enter text or Base64..."></textarea>
+                            <div class="buttonRow localToolActions">
                                 <button id="encodeBase64Btn" type="button">Encode</button>
                                 <button id="decodeBase64Btn" type="button">Decode</button>
                             </div>
                             <label class="srOnly" for="base64Output">Base64 result</label>
-                            <textarea id="base64Output" rows="5" readonly placeholder="Your result appears here..."></textarea>
-                            <p id="base64Status" class="statusMessage" aria-live="polite"></p>
+                            <textarea id="base64Output" class="localToolOutput" rows="5" readonly placeholder="Your result appears here..."></textarea>
+                            <div class="buttonRow localToolActions">
+                                <button id="copyBase64Output" type="button">Copy output</button>
+                                <button id="downloadBase64Output" type="button">Download</button>
+                                <button id="resetBase64Tool" type="button">Reset</button>
+                            </div>
+                            <p id="base64Status" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
 
-                        <div class="toolCard">
+                        <div class="toolCard localToolCard" data-tool-id="qr-code">
                             <div class="cardTopline"><span>QR CODE</span><span class="cardStep">02</span></div>
                             <h3 class="cardTitle">Make it scan-ready.</h3>
                             <label class="srOnly" for="qrInput">Text or URL for QR code</label>
-                            <textarea id="qrInput" rows="3" placeholder="Enter text or a URL..."></textarea>
+                            <textarea id="qrInput" class="localToolInput" rows="3" placeholder="Enter text or a URL..."></textarea>
                             <button id="createQRBtn" class="actionButton" type="button">Create QR code <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><path d="M14 14h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4 0h2v2h-2z"></path></svg></span></button>
                             <div class="qrOutput">
                                 <div id="utilityQRCode" class="qrCode"></div>
                                 <button id="downloadUtilityQR" class="secondaryButton hidden" type="button">Download QR</button>
                             </div>
-                            <p id="qrStatus" class="statusMessage" aria-live="polite"></p>
+                            <p id="qrStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="json-formatter">
+                            <div class="cardTopline"><span>JSON FORMATTER</span><span class="cardStep">03</span></div>
+                            <h3 class="cardTitle">Make structured data easier to read.</h3>
+                            <label class="srOnly" for="jsonInput">JSON input</label>
+                            <textarea id="jsonInput" class="localToolInput" rows="6" spellcheck="false" placeholder='Paste JSON, for example {"name":"Tinyweb"}...'></textarea>
+                            <label for="jsonIndent">Pretty-print indentation</label>
+                            <select id="jsonIndent" class="localToolInput">
+                                <option value="2">2 spaces</option>
+                                <option value="4">4 spaces</option>
+                                <option value="tab">Tabs</option>
+                            </select>
+                            <div class="buttonRow localToolActions">
+                                <button id="formatJsonBtn" class="actionButton" type="button">Pretty-print</button>
+                                <button id="minifyJsonBtn" type="button">Minify</button>
+                            </div>
+                            <label class="srOnly" for="jsonOutput">Formatted JSON output</label>
+                            <textarea id="jsonOutput" class="localToolOutput" rows="6" readonly placeholder="Your formatted JSON appears here..."></textarea>
+                            <div class="buttonRow localToolActions">
+                                <button id="copyJsonOutput" type="button">Copy output</button>
+                                <button id="downloadJsonOutput" type="button">Download</button>
+                                <button id="resetJsonTool" type="button">Reset</button>
+                            </div>
+                            <p id="jsonStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
                     </div>
                 </section>

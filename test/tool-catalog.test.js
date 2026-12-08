@@ -1,0 +1,25 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const {
+    filterToolCatalog,
+    getToolCategories,
+    toolCatalog
+} = require("../public/toolCatalog.js");
+
+test("tool catalog filters by keyword and category", () => {
+    assert.deepEqual(filterToolCatalog("QR", "Utilities").map(tool => tool.id), ["qr-code"]);
+    assert.deepEqual(filterToolCatalog("minify", "Developer").map(tool => tool.id), ["json-formatter"]);
+    assert.deepEqual(filterToolCatalog("server-backed").map(tool => tool.id), [
+        "short-link",
+        "clipboard-sharing"
+    ]);
+    assert.deepEqual(filterToolCatalog("", "Sharing").map(tool => tool.id), [
+        "file-sharing",
+        "clipboard-sharing"
+    ]);
+});
+
+test("tool categories follow catalog order and include All", () => {
+    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Utilities"]);
+    assert.ok(toolCatalog.every(tool => tool.id && tool.name && tool.route && tool.processingLabel));
+});

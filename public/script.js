@@ -2,6 +2,7 @@ import { upload } from "@vercel/blob/client";
 import {
     bindFileDropZone,
     copyText,
+    createObjectUrl,
     downloadBlob,
     formatFileSize,
     getFilesFromInput,
@@ -13,6 +14,18 @@ import {
     toolCatalog
 } from "./toolCatalog.js";
 import { formatJson } from "./jsonFormatter.js";
+import { csvToJson, jsonToCsv, parseCsv } from "./csvConverter.js";
+import {
+    MAX_IMAGE_BATCH_BYTES,
+    MAX_IMAGE_OUTPUT_BATCH_BYTES,
+    computeResizeDimensions,
+    createZipBlob,
+    formatImageBytes,
+    getImageOutputName,
+    processImageFile,
+    validateImageFiles
+} from "./imageTools.js";
+import { convertColor, getContrastRatio } from "./colorTools.js";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_GUEST_FILE_BYTES = 25 * 1024 * 1024;
@@ -1083,6 +1096,635 @@ document.getElementById("resetJsonTool").addEventListener("click", () => {
     });
     document.getElementById("jsonIndent").value = "2";
 });
+
+const csvDirection = document.getElementById("csvDirection");
+const csvInput = document.getElementById("csvInput");
+const csvOutput = document.getElementById("csvOutput");
+const csvHasHeader = document.getElementById("csvHasHeader");
+const csvPreview = document.getElementById("csvPreview");
+const csvStatus = document.getElementById("csvStatus");
+
+function updateCsvDirection() {
+    const csvToJsonMode = csvDirection.value === "csv-json";
+    document.getElementById("csvHeaderLabel").textContent = csvToJsonMode
+        ? "First CSV row contains headers"
+        : "Include column names in CSV output";
+    document.getElementById("convertCsvBtn").textContent = csvToJsonMode ? "Convert to JSON" : "Convert to CSV";
+    csvInput.placeholder = csvToJsonMode ? "Paste CSV data..." : "Paste a JSON array of objects or arrays...";
+    csvOutput.placeholder = csvToJsonMode ? "Converted JSON appears here..." : "Converted CSV appears here...";
+}
+
+function renderCsvPreview(headers, rows, rowCount) {
+    csvPreview.replaceChildren();
+
+    const table = document.createElement("table");
+    const caption = document.createElement("caption");
+    const shownCount = Math.min(rows.length, 8);
+    caption.textContent = `Preview: ${shownCount} of ${rowCount} rows`;
+    table.appendChild(caption);
+
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    headers.forEach(value => {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = value;
+        headerRow.appendChild(cell);
+    });
+    head.appendChild(headerRow);
+    table.appendChild(head);
+
+    const body = document.createElement("tbody");
+    rows.slice(0, 8).forEach(row => {
+        const tableRow = document.createElement("tr");
+        row.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value === null || value === undefined
+                ? ""
+                : typeof value === "object" ? JSON.stringify(value) : String(value);
+            tableRow.appendChild(cell);
+        });
+        body.appendChild(tableRow);
+    });
+    table.appendChild(body);
+    csvPreview.appendChild(table);
+}
+
+function runCsvConversion() {
+    const delimiter = document.getElementById("csvDelimiter").value;
+    const hasHeader = csvHasHeader.checked;
+    csvOutput.value = "";
+    csvPreview.replaceChildren();
+
+    try {
+        if (csvDirection.value === "csv-json") {
+            const records = csvToJson(csvInput.value, { delimiter, hasHeader });
+            csvOutput.value = JSON.stringify(records, null, 2);
+            const headers = records.length > 0
+                ? [...new Set(records.flatMap(record => Object.keys(record)))]
+                : hasHeader ? parseCsv(csvInput.value, delimiter)[0] : [];
+            renderCsvPreview(
+                headers,
+                records.map(record => headers.map(header => record[header])),
+                records.length
+            );
+            setStatus(csvStatus, `Converted ${records.length} ${records.length === 1 ? "row" : "rows"} to JSON.`);
+            return;
+        }
+
+        const csv = jsonToCsv(csvInput.value, { delimiter, includeHeader: hasHeader });
+        const parsedRows = parseCsv(csv, delimiter);
+        const headers = hasHeader ? parsedRows[0] : parsedRows[0].map((_, index) => `column${index + 1}`);
+        const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
+        csvOutput.value = csv;
+        renderCsvPreview(headers, dataRows, dataRows.length);
+        setStatus(csvStatus, `Converted ${dataRows.length} ${dataRows.length === 1 ? "row" : "rows"} to CSV.`);
+    } catch (err) {
+        setStatus(csvStatus, err.message, true);
+    }
+}
+
+csvDirection.addEventListener("change", updateCsvDirection);
+document.getElementById("convertCsvBtn").addEventListener("click", runCsvConversion);
+document.getElementById("copyCsvOutput").addEventListener("click", async () => {
+    if (!csvOutput.value) {
+        setStatus(csvStatus, "Convert data first.", true);
+        return;
+    }
+
+    try {
+        await copyText(csvOutput.value);
+        setStatus(csvStatus, "Output copied.");
+    } catch (err) {
+        setStatus(csvStatus, err.message, true);
+    }
+});
+document.getElementById("downloadCsvOutput").addEventListener("click", () => {
+    if (!csvOutput.value) {
+        setStatus(csvStatus, "Convert data first.", true);
+        return;
+    }
+
+    const csvToJsonMode = csvDirection.value === "csv-json";
+    const extension = csvToJsonMode ? "json" : "csv";
+    const mimeType = csvToJsonMode ? "application/json;charset=utf-8" : "text/csv;charset=utf-8";
+    try {
+        downloadBlob(new Blob([csvOutput.value], { type: mimeType }), `tinyweb-converted.${extension}`);
+        setStatus(csvStatus, "Output downloaded.");
+    } catch (err) {
+        setStatus(csvStatus, err.message, true);
+    }
+});
+document.getElementById("resetCsvTool").addEventListener("click", () => {
+    resetTextTool({
+        inputs: [csvInput],
+        outputs: [csvOutput],
+        statusElements: [csvStatus]
+    });
+    csvPreview.replaceChildren();
+    csvDirection.value = "csv-json";
+    document.getElementById("csvDelimiter").value = ",";
+    csvHasHeader.checked = true;
+    updateCsvDirection();
+});
+updateCsvDirection();
+
+const imageBatches = new Map();
+
+function clearImageBatch(batchId, resultsElementId, zipButtonId) {
+    const batch = imageBatches.get(batchId);
+    if (batch) {
+        batch.urls.forEach(url => url.revoke());
+    }
+    imageBatches.set(batchId, { urls: [], files: [] });
+    document.getElementById(resultsElementId).replaceChildren();
+    document.getElementById(zipButtonId).classList.add("hidden");
+}
+
+function createImagePreview(image, caption, urls) {
+    const figure = document.createElement("figure");
+    const previewUrl = createObjectUrl(image);
+    urls.push(previewUrl);
+
+    const element = document.createElement("img");
+    element.src = previewUrl.value;
+    element.alt = caption;
+    element.loading = "lazy";
+
+    const label = document.createElement("figcaption");
+    label.textContent = caption;
+    figure.append(element, label);
+    return figure;
+}
+
+function createImageResult(file, result, filename, urls, { targetMet = true } = {}) {
+    const card = document.createElement("article");
+    card.className = "imageResult";
+    const title = document.createElement("strong");
+    title.textContent = filename;
+
+    const previews = document.createElement("div");
+    previews.className = "imageResultPreviews";
+    previews.append(
+        createImagePreview(file, `Original · ${formatImageBytes(file.size)}`, urls),
+        createImagePreview(result.blob, `Output · ${formatImageBytes(result.blob.size)}`, urls)
+    );
+
+    const meta = document.createElement("span");
+    meta.className = "imageResultMeta";
+    const difference = file.size > 0
+        ? Math.round((1 - result.blob.size / file.size) * 100)
+        : 0;
+    const sizeChange = difference > 0
+        ? `${difference}% smaller`
+        : difference < 0 ? `${Math.abs(difference)}% larger` : "same file size";
+    const dimensions = `${file.name} · ${result.width} × ${result.height}px · ${sizeChange}`;
+    meta.textContent = targetMet ? dimensions : `${dimensions} · target size not reached`;
+
+    const download = document.createElement("button");
+    download.type = "button";
+    download.className = "secondaryButton";
+    download.textContent = "Download";
+    download.addEventListener("click", () => {
+        try {
+            downloadBlob(result.blob, filename);
+        } catch (error) {
+            console.error("Could not download processed image", error);
+        }
+    });
+
+    const actions = document.createElement("div");
+    actions.className = "buttonRow";
+    actions.appendChild(download);
+    card.append(title, previews, meta, actions);
+    return card;
+}
+
+function createImageError(file, error) {
+    const card = document.createElement("article");
+    card.className = "imageResult";
+    const title = document.createElement("strong");
+    title.textContent = file.name;
+    const message = document.createElement("p");
+    message.className = "statusMessage error";
+    message.textContent = error.message;
+    card.append(title, message);
+    return card;
+}
+
+async function runImageBatch({
+    batchId,
+    fileInputId,
+    resultsElementId,
+    statusElementId,
+    zipButtonId,
+    format,
+    quality,
+    maxBytes = 0,
+    background = "#ffffff",
+    suffix
+}) {
+    const fileInput = document.getElementById(fileInputId);
+    const results = document.getElementById(resultsElementId);
+    const status = document.getElementById(statusElementId);
+    const button = batchId === "compressor"
+        ? document.getElementById("compressImagesBtn")
+        : document.getElementById("convertImagesBtn");
+
+    clearImageBatch(batchId, resultsElementId, zipButtonId);
+    let files;
+    try {
+        files = validateImageFiles(getFilesFromInput(fileInput));
+        if (files.reduce((total, file) => total + file.size, 0) > MAX_IMAGE_BATCH_BYTES) {
+            throw new Error(`The selected images must total no more than ${formatImageBytes(MAX_IMAGE_BATCH_BYTES)}.`);
+        }
+    } catch (error) {
+        setStatus(status, error.message, true);
+        return;
+    }
+
+    button.disabled = true;
+    setStatus(status, `Processing ${files.length} ${files.length === 1 ? "image" : "images"} locally...`);
+    const batch = { urls: [], files: [] };
+    const nameCounts = new Map();
+    let failed = 0;
+    let outputSize = 0;
+
+    try {
+        for (let index = 0; index < files.length; index += 1) {
+            const file = files[index];
+            setStatus(status, `Processing image ${index + 1} of ${files.length} locally...`);
+            try {
+                const result = await processImageFile(file, {
+                    format,
+                    quality,
+                    maxBytes,
+                    background
+                });
+                if (outputSize + result.blob.size > MAX_IMAGE_OUTPUT_BATCH_BYTES) {
+                    throw new Error(`Processed images may total no more than ${formatImageBytes(MAX_IMAGE_OUTPUT_BATCH_BYTES)} per batch.`);
+                }
+                outputSize += result.blob.size;
+                const baseName = getImageOutputName(file.name, format, suffix);
+                const duplicateIndex = (nameCounts.get(baseName) || 0) + 1;
+                nameCounts.set(baseName, duplicateIndex);
+                const filename = duplicateIndex === 1
+                    ? baseName
+                    : baseName.replace(/(\.[^.]+)$/, `-${duplicateIndex}$1`);
+                results.appendChild(createImageResult(file, result, filename, batch.urls, {
+                    targetMet: result.targetMet
+                }));
+                batch.files.push({ name: filename, blob: result.blob });
+            } catch (error) {
+                failed += 1;
+                results.appendChild(createImageError(file, error));
+            }
+        }
+
+        imageBatches.set(batchId, batch);
+        if (batch.files.length > 0) {
+            document.getElementById(zipButtonId).classList.remove("hidden");
+        }
+        const summary = `${batch.files.length} of ${files.length} images processed.`;
+        setStatus(status, failed > 0 ? `${summary} ${failed} could not be processed.` : summary, failed > 0);
+    } catch (error) {
+        batch.urls.forEach(url => url.revoke());
+        imageBatches.set(batchId, { urls: [], files: [] });
+        setStatus(status, error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function downloadImageBatch(batchId, statusElementId) {
+    const batch = imageBatches.get(batchId);
+    const status = document.getElementById(statusElementId);
+    if (!batch || batch.files.length === 0) {
+        setStatus(status, "Process at least one image first.", true);
+        return;
+    }
+
+    try {
+        const archive = await createZipBlob(batch.files);
+        downloadBlob(archive, `tinyweb-${batchId}-images.zip`);
+        setStatus(status, `${batch.files.length} images downloaded as a ZIP archive.`);
+    } catch (error) {
+        setStatus(status, error.message, true);
+    }
+}
+
+const compressorQuality = document.getElementById("compressorQuality");
+function updateCompressorOptions() {
+    const isPng = document.getElementById("compressorFormat").value === "png";
+    compressorQuality.disabled = isPng;
+    document.getElementById("compressorUseTarget").disabled = isPng;
+    if (isPng && document.getElementById("compressorUseTarget").checked) {
+        document.getElementById("compressorUseTarget").checked = false;
+        document.getElementById("compressorTarget").disabled = true;
+        setStatus(document.getElementById("compressorStatus"), "PNG is lossless; quality and target-size controls do not apply.");
+    }
+}
+compressorQuality.addEventListener("input", () => {
+    document.getElementById("compressorQualityValue").value = `${compressorQuality.value}%`;
+});
+document.getElementById("compressorFormat").addEventListener("change", updateCompressorOptions);
+document.getElementById("compressorUseTarget").addEventListener("change", event => {
+    document.getElementById("compressorTarget").disabled = !event.currentTarget.checked;
+});
+document.getElementById("compressImagesBtn").addEventListener("click", async () => {
+    const targetEnabled = document.getElementById("compressorUseTarget").checked;
+    const targetKb = Number(document.getElementById("compressorTarget").value);
+    if (targetEnabled && (!Number.isInteger(targetKb) || targetKb < 10 || targetKb > 20000)) {
+        setStatus(document.getElementById("compressorStatus"), "Target size must be from 10 to 20,000 KB.", true);
+        return;
+    }
+
+    await runImageBatch({
+        batchId: "compressor",
+        fileInputId: "compressorFiles",
+        resultsElementId: "compressorResults",
+        statusElementId: "compressorStatus",
+        zipButtonId: "downloadCompressedBatch",
+        format: document.getElementById("compressorFormat").value,
+        quality: Number(compressorQuality.value) / 100,
+        maxBytes: targetEnabled ? targetKb * 1024 : 0,
+        suffix: "compressed"
+    });
+});
+document.getElementById("downloadCompressedBatch").addEventListener("click", () => {
+    downloadImageBatch("compressor", "compressorStatus");
+});
+document.getElementById("resetCompressor").addEventListener("click", () => {
+    clearImageBatch("compressor", "compressorResults", "downloadCompressedBatch");
+    document.getElementById("compressorFiles").value = "";
+    document.getElementById("compressorFormat").value = "webp";
+    compressorQuality.value = "82";
+    document.getElementById("compressorQualityValue").value = "82%";
+    document.getElementById("compressorUseTarget").checked = false;
+    document.getElementById("compressorTarget").value = "500";
+    document.getElementById("compressorTarget").disabled = true;
+    updateCompressorOptions();
+    setStatus(document.getElementById("compressorStatus"), "");
+});
+
+const converterQuality = document.getElementById("converterQuality");
+function updateConverterOptions() {
+    document.getElementById("converterBackground").disabled = document.getElementById("converterFormat").value !== "jpeg";
+    converterQuality.disabled = document.getElementById("converterFormat").value === "png";
+}
+converterQuality.addEventListener("input", () => {
+    document.getElementById("converterQualityValue").value = `${converterQuality.value}%`;
+});
+document.getElementById("converterFormat").addEventListener("change", updateConverterOptions);
+document.getElementById("convertImagesBtn").addEventListener("click", async () => {
+    await runImageBatch({
+        batchId: "converter",
+        fileInputId: "converterFiles",
+        resultsElementId: "converterResults",
+        statusElementId: "converterStatus",
+        zipButtonId: "downloadConvertedBatch",
+        format: document.getElementById("converterFormat").value,
+        quality: Number(converterQuality.value) / 100,
+        background: document.getElementById("converterBackground").value,
+        suffix: "converted"
+    });
+});
+document.getElementById("downloadConvertedBatch").addEventListener("click", () => {
+    downloadImageBatch("converter", "converterStatus");
+});
+document.getElementById("resetConverter").addEventListener("click", () => {
+    clearImageBatch("converter", "converterResults", "downloadConvertedBatch");
+    document.getElementById("converterFiles").value = "";
+    document.getElementById("converterFormat").value = "webp";
+    converterQuality.value = "90";
+    document.getElementById("converterQualityValue").value = "90%";
+    document.getElementById("converterBackground").value = "#ffffff";
+    updateConverterOptions();
+    setStatus(document.getElementById("converterStatus"), "");
+});
+updateCompressorOptions();
+updateConverterOptions();
+
+const resizeFiles = document.getElementById("resizeFiles");
+const resizeWidth = document.getElementById("resizeWidth");
+const resizeHeight = document.getElementById("resizeHeight");
+const resizePercentage = document.getElementById("resizePercentage");
+let resizeSourceDimensions = null;
+let resizePreviewUrls = [];
+let resizeLoadId = 0;
+
+function setResizeDimensions(width, height) {
+    resizeWidth.value = String(Math.max(1, Math.round(width)));
+    resizeHeight.value = String(Math.max(1, Math.round(height)));
+}
+
+function applyResizePercentage() {
+    if (!resizeSourceDimensions || resizePercentage.value === "custom") {
+        return;
+    }
+    const scale = Number(resizePercentage.value) / 100;
+    setResizeDimensions(
+        resizeSourceDimensions.width * scale,
+        resizeSourceDimensions.height * scale
+    );
+}
+
+async function readResizeSourceDimensions(file) {
+    if (typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(file);
+        try {
+            computeResizeDimensions(bitmap.width, bitmap.height, bitmap.width, bitmap.height, "stretch");
+            return { width: bitmap.width, height: bitmap.height };
+        } finally {
+            bitmap.close();
+        }
+    }
+
+    const url = URL.createObjectURL(file);
+    try {
+        const image = await new Promise((resolve, reject) => {
+            const element = new Image();
+            element.onload = () => resolve(element);
+            element.onerror = () => reject(new Error("The selected file could not be decoded as an image."));
+            element.src = url;
+        });
+        computeResizeDimensions(image.naturalWidth, image.naturalHeight, image.naturalWidth, image.naturalHeight, "stretch");
+        return { width: image.naturalWidth, height: image.naturalHeight };
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+resizeFiles.addEventListener("change", async () => {
+    resizeLoadId += 1;
+    const currentLoadId = resizeLoadId;
+    resizePreviewUrls.forEach(url => url.revoke());
+    resizePreviewUrls = [];
+    document.getElementById("resizeResults").replaceChildren();
+    resizeSourceDimensions = null;
+    const file = getFilesFromInput(resizeFiles)[0];
+    if (!file) {
+        setStatus(document.getElementById("resizeStatus"), "");
+        return;
+    }
+
+    try {
+        validateImageFiles([file]);
+        const dimensions = await readResizeSourceDimensions(file);
+        if (currentLoadId !== resizeLoadId) {
+            return;
+        }
+        resizeSourceDimensions = dimensions;
+        resizePercentage.value = "100";
+        applyResizePercentage();
+        setStatus(
+            document.getElementById("resizeStatus"),
+            `Original size: ${resizeSourceDimensions.width} × ${resizeSourceDimensions.height}px.`
+        );
+    } catch (error) {
+        setStatus(document.getElementById("resizeStatus"), error.message, true);
+    }
+});
+
+resizePercentage.addEventListener("change", applyResizePercentage);
+resizeWidth.addEventListener("input", () => {
+    resizePercentage.value = "custom";
+    if (document.getElementById("resizeAspectLock").checked && resizeSourceDimensions) {
+        const width = Number(resizeWidth.value);
+        if (width > 0) {
+            resizeHeight.value = String(Math.max(1, Math.round(width * resizeSourceDimensions.height / resizeSourceDimensions.width)));
+        }
+    }
+});
+resizeHeight.addEventListener("input", () => {
+    resizePercentage.value = "custom";
+    if (document.getElementById("resizeAspectLock").checked && resizeSourceDimensions) {
+        const height = Number(resizeHeight.value);
+        if (height > 0) {
+            resizeWidth.value = String(Math.max(1, Math.round(height * resizeSourceDimensions.width / resizeSourceDimensions.height)));
+        }
+    }
+});
+document.getElementById("resizeQuality").addEventListener("input", event => {
+    document.getElementById("resizeQualityValue").value = `${event.currentTarget.value}%`;
+});
+function updateResizeOptions() {
+    const format = document.getElementById("resizeFormat").value;
+    document.getElementById("resizeQuality").disabled = format === "png";
+    document.getElementById("resizeBackground").disabled = format !== "jpeg";
+}
+document.getElementById("resizeFormat").addEventListener("change", updateResizeOptions);
+
+document.getElementById("resizeImageBtn").addEventListener("click", async event => {
+    const status = document.getElementById("resizeStatus");
+    const results = document.getElementById("resizeResults");
+    const button = event.currentTarget;
+    resizePreviewUrls.forEach(url => url.revoke());
+    resizePreviewUrls = [];
+    results.replaceChildren();
+
+    try {
+        const [file] = validateImageFiles(getFilesFromInput(resizeFiles));
+        if (!resizeSourceDimensions) {
+            throw new Error("Select an image and wait for its dimensions to load before resizing.");
+        }
+        const width = Number(resizeWidth.value);
+        const height = Number(resizeHeight.value);
+        computeResizeDimensions(resizeSourceDimensions.width, resizeSourceDimensions.height, width, height, document.getElementById("resizeFit").value);
+        button.disabled = true;
+        setStatus(status, "Resizing image locally...");
+        const format = document.getElementById("resizeFormat").value;
+        const processed = await processImageFile(file, {
+            format,
+            quality: Number(document.getElementById("resizeQuality").value) / 100,
+            width,
+            height,
+            fit: document.getElementById("resizeFit").value,
+            background: document.getElementById("resizeBackground").value
+        });
+        const filename = getImageOutputName(file.name, format, "resized");
+        results.appendChild(createImageResult(file, processed, filename, resizePreviewUrls));
+        setStatus(status, `Image resized to ${processed.width} × ${processed.height}px.`);
+    } catch (error) {
+        setStatus(status, error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.getElementById("resetResizer").addEventListener("click", () => {
+    resizeLoadId += 1;
+    resizePreviewUrls.forEach(url => url.revoke());
+    resizePreviewUrls = [];
+    resizeFiles.value = "";
+    resizeSourceDimensions = null;
+    resizePercentage.value = "100";
+    resizeWidth.value = "";
+    resizeHeight.value = "";
+    document.getElementById("resizeAspectLock").checked = true;
+    document.getElementById("resizeFit").value = "contain";
+    document.getElementById("resizeFormat").value = "webp";
+    document.getElementById("resizeQuality").value = "90";
+    document.getElementById("resizeQualityValue").value = "90%";
+    document.getElementById("resizeBackground").value = "#ffffff";
+    document.getElementById("resizeResults").replaceChildren();
+    updateResizeOptions();
+    setStatus(document.getElementById("resizeStatus"), "");
+});
+updateResizeOptions();
+
+function updateColorTool() {
+    const input = document.getElementById("colorHex").value;
+    const background = document.getElementById("colorBackground").value;
+    const contrast = document.getElementById("colorContrast");
+    const status = document.getElementById("colorStatus");
+    const outputIds = ["colorHexOutput", "colorRgbOutput", "colorHslOutput"];
+
+    try {
+        const color = convertColor(input);
+        document.getElementById(outputIds[0]).value = color.hex;
+        document.getElementById(outputIds[1]).value = color.rgb;
+        document.getElementById(outputIds[2]).value = color.hsl;
+        document.getElementById("colorSwatch").style.backgroundColor = color.hex;
+        contrast.style.backgroundColor = background;
+        contrast.style.color = color.hex;
+
+        const ratio = getContrastRatio(color.hex, background);
+        const normalPass = ratio >= 4.5;
+        const largePass = ratio >= 3;
+        contrast.replaceChildren();
+        const result = document.createElement("span");
+        result.textContent = `Contrast: ${ratio.toFixed(2)}:1 · Normal text: ${normalPass ? "AA pass" : "AA fail"} · Large text: ${largePass ? "AA pass" : "AA fail"}`;
+        contrast.appendChild(result);
+        setStatus(status, "Color values updated.");
+    } catch (error) {
+        outputIds.forEach(id => { document.getElementById(id).value = ""; });
+        contrast.replaceChildren();
+        contrast.style.backgroundColor = "";
+        contrast.style.color = "";
+        setStatus(status, error.message, true);
+    }
+}
+
+document.getElementById("colorHex").addEventListener("input", updateColorTool);
+document.getElementById("colorBackground").addEventListener("input", updateColorTool);
+document.querySelectorAll("[data-copy-color]").forEach(button => {
+    button.addEventListener("click", async () => {
+        const value = document.getElementById(button.dataset.copyColor).value;
+        if (!value) {
+            setStatus(document.getElementById("colorStatus"), "Enter a valid color first.", true);
+            return;
+        }
+
+        try {
+            await copyText(value);
+            setStatus(document.getElementById("colorStatus"), `${value} copied.`);
+        } catch (error) {
+            setStatus(document.getElementById("colorStatus"), error.message, true);
+        }
+    });
+});
+updateColorTool();
 
 document.getElementById("createQRBtn").addEventListener("click", () => {
     const value = document.getElementById("qrInput").value.trim();

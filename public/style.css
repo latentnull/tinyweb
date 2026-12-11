@@ -1755,6 +1755,226 @@ summary:focus-visible {
     margin: 0;
 }
 
+.csvHeaderOption {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: -2px 0 2px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.toolCard .csvHeaderOption input {
+    width: 16px;
+    min-height: 16px;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--blue);
+}
+
+.csvPreview {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.csvPreview:empty {
+    display: none;
+}
+
+.csvPreview table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+}
+
+.csvPreview caption {
+    padding: 8px 10px;
+    color: var(--muted);
+    text-align: left;
+}
+
+.csvPreview th,
+.csvPreview td {
+    max-width: 210px;
+    padding: 7px 9px;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    text-align: left;
+    vertical-align: top;
+}
+
+.csvPreview th {
+    background: var(--blue-pale);
+    color: var(--ink);
+}
+
+.toolCard .rangeInput {
+    min-height: 28px;
+    margin: -5px 0 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--blue);
+}
+
+.toolCard .colorInput {
+    width: 100%;
+    min-height: 42px;
+    margin: 0 0 10px;
+    padding: 5px;
+    cursor: pointer;
+}
+
+.imageResults {
+    display: grid;
+    gap: 10px;
+}
+
+.imageResults:empty {
+    display: none;
+}
+
+.imageResult {
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--paper);
+}
+
+.imageResult > strong {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+}
+
+.imageResultPreviews {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 9px 0;
+}
+
+.imageResultPreviews figure {
+    min-width: 0;
+    margin: 0;
+}
+
+.imageResultPreviews img {
+    display: block;
+    width: 100%;
+    height: 110px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--blue-pale);
+    object-fit: contain;
+}
+
+.imageResultPreviews figcaption,
+.imageResultMeta {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 9px;
+    overflow-wrap: anywhere;
+}
+
+.imageResult .buttonRow {
+    margin-top: 8px;
+}
+
+.imageResult .buttonRow button {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 9px;
+}
+
+.resizeDimensions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.resizeDimensions label,
+.colorSwatches label {
+    display: block;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.colorSwatches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.colorSwatches > div {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.colorSwatch {
+    display: block;
+    width: 100%;
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--blue);
+}
+
+.colorSwatches .colorInput {
+    margin-bottom: 0;
+}
+
+.colorOutputRow {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+}
+
+.toolCard .colorOutputRow input {
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 10px;
+}
+
+.colorOutputRow button {
+    min-height: 40px;
+    padding: 7px 11px;
+    flex: 0 0 auto;
+    font-size: 9px;
+}
+
+.colorContrast {
+    margin: 6px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--blue-pale);
+    color: var(--ink);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.colorContrast:empty {
+    display: none;
+}
+
+.colorContrast strong {
+    color: var(--blue-dark);
+}
+
 .utilityCards .buttonRow {
     margin: 0 0 12px;
 }

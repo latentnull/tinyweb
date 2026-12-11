@@ -340,6 +340,168 @@
                             </div>
                             <p id="jsonStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="csv-json-converter">
+                            <div class="cardTopline"><span>CSV ↔ JSON</span><span class="cardStep">04</span></div>
+                            <h3 class="cardTitle">Move table data between formats.</h3>
+                            <label for="csvDirection">Conversion direction</label>
+                            <select id="csvDirection" class="localToolInput">
+                                <option value="csv-json">CSV to JSON</option>
+                                <option value="json-csv">JSON to CSV</option>
+                            </select>
+                            <label class="srOnly" for="csvInput">CSV input</label>
+                            <textarea id="csvInput" class="localToolInput" rows="6" spellcheck="false" placeholder="Paste CSV data..."></textarea>
+                            <label for="csvDelimiter">CSV delimiter</label>
+                            <select id="csvDelimiter" class="localToolInput">
+                                <option value=",">Comma (,)</option>
+                                <option value=";">Semicolon (;)</option>
+                                <option value="&#9;">Tab</option>
+                                <option value="|">Pipe (|)</option>
+                            </select>
+                            <label class="csvHeaderOption">
+                                <input id="csvHasHeader" type="checkbox" checked>
+                                <span id="csvHeaderLabel">First CSV row contains headers</span>
+                            </label>
+                            <button id="convertCsvBtn" class="actionButton" type="button">Convert to JSON</button>
+                            <label class="srOnly" for="csvOutput">Converted output</label>
+                            <textarea id="csvOutput" class="localToolOutput" rows="6" readonly placeholder="Converted output appears here..."></textarea>
+                            <div class="buttonRow localToolActions">
+                                <button id="copyCsvOutput" type="button">Copy output</button>
+                                <button id="downloadCsvOutput" type="button">Download</button>
+                                <button id="resetCsvTool" type="button">Reset</button>
+                            </div>
+                            <div id="csvPreview" class="csvPreview" aria-live="polite"></div>
+                            <p id="csvStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard imageToolCard" data-tool-id="image-compressor">
+                            <div class="cardTopline"><span>IMAGE COMPRESSOR</span><span class="cardStep">05</span></div>
+                            <h3 class="cardTitle">Make image files lighter.</h3>
+                            <p class="helpText">Images are processed locally. Select up to 20 JPG, PNG, or WebP files (40 MB each, 100 MB total).</p>
+                            <label for="compressorFiles">Choose images</label>
+                            <input id="compressorFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
+                            <label for="compressorFormat">Output format</label>
+                            <select id="compressorFormat" class="localToolInput">
+                                <option value="webp">WebP</option>
+                                <option value="jpeg">JPG</option>
+                                <option value="png">PNG</option>
+                            </select>
+                            <label for="compressorQuality">Quality: <output id="compressorQualityValue">82%</output></label>
+                            <input id="compressorQuality" class="rangeInput" type="range" min="10" max="100" value="82">
+                            <label class="csvHeaderOption">
+                                <input id="compressorUseTarget" type="checkbox">
+                                <span>Try to meet a target size per image</span>
+                            </label>
+                            <label for="compressorTarget">Target size (KB)</label>
+                            <input id="compressorTarget" class="localToolInput" type="number" min="10" max="20000" value="500" disabled>
+                            <button id="compressImagesBtn" class="actionButton" type="button">Compress images</button>
+                            <div id="compressorResults" class="imageResults" aria-live="polite"></div>
+                            <button id="downloadCompressedBatch" class="secondaryButton hidden" type="button">Download all as ZIP</button>
+                            <button id="resetCompressor" class="secondaryButton" type="button">Reset</button>
+                            <p id="compressorStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard imageToolCard" data-tool-id="image-converter">
+                            <div class="cardTopline"><span>IMAGE CONVERTER</span><span class="cardStep">06</span></div>
+                            <h3 class="cardTitle">Switch image formats.</h3>
+                            <p class="helpText">Convert local JPG, PNG, and WebP files. Transparency is retained for PNG and WebP; JPG uses a solid background. PNG is lossless.</p>
+                            <label for="converterFiles">Choose images</label>
+                            <input id="converterFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
+                            <label for="converterFormat">Convert to</label>
+                            <select id="converterFormat" class="localToolInput">
+                                <option value="webp">WebP</option>
+                                <option value="jpeg">JPG</option>
+                                <option value="png">PNG</option>
+                            </select>
+                            <label for="converterQuality">Quality: <output id="converterQualityValue">90%</output></label>
+                            <input id="converterQuality" class="rangeInput" type="range" min="10" max="100" value="90">
+                            <label for="converterBackground">JPG background</label>
+                            <input id="converterBackground" class="colorInput" type="color" value="#ffffff">
+                            <button id="convertImagesBtn" class="actionButton" type="button">Convert images</button>
+                            <div id="converterResults" class="imageResults" aria-live="polite"></div>
+                            <button id="downloadConvertedBatch" class="secondaryButton hidden" type="button">Download all as ZIP</button>
+                            <button id="resetConverter" class="secondaryButton" type="button">Reset</button>
+                            <p id="converterStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard imageToolCard" data-tool-id="image-resizer">
+                            <div class="cardTopline"><span>IMAGE RESIZER</span><span class="cardStep">07</span></div>
+                            <h3 class="cardTitle">Find the right image size.</h3>
+                            <p class="helpText">Resize one local image. It stays in your browser.</p>
+                            <label for="resizeFiles">Choose an image</label>
+                            <input id="resizeFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+                            <label for="resizePercentage">Scale</label>
+                            <select id="resizePercentage" class="localToolInput">
+                                <option value="100">100%</option>
+                                <option value="75">75%</option>
+                                <option value="50">50%</option>
+                                <option value="25">25%</option>
+                                <option value="custom">Custom dimensions</option>
+                            </select>
+                            <div class="resizeDimensions">
+                                <label for="resizeWidth">Width (px)
+                                    <input id="resizeWidth" class="localToolInput" type="number" min="1" max="8192" step="1" required>
+                                </label>
+                                <label for="resizeHeight">Height (px)
+                                    <input id="resizeHeight" class="localToolInput" type="number" min="1" max="8192" step="1" required>
+                                </label>
+                            </div>
+                            <label class="csvHeaderOption">
+                                <input id="resizeAspectLock" type="checkbox" checked>
+                                <span>Lock aspect ratio</span>
+                            </label>
+                            <label for="resizeFit">Fit within output</label>
+                            <select id="resizeFit" class="localToolInput">
+                                <option value="contain">Contain (letterbox)</option>
+                                <option value="cover">Cover (crop edges)</option>
+                                <option value="stretch">Stretch to fit</option>
+                            </select>
+                            <label for="resizeFormat">Output format</label>
+                            <select id="resizeFormat" class="localToolInput">
+                                <option value="webp">WebP</option>
+                                <option value="jpeg">JPG</option>
+                                <option value="png">PNG</option>
+                            </select>
+                            <label for="resizeQuality">Quality: <output id="resizeQualityValue">90%</output></label>
+                            <input id="resizeQuality" class="rangeInput" type="range" min="10" max="100" value="90">
+                            <label for="resizeBackground">JPG background</label>
+                            <input id="resizeBackground" class="colorInput" type="color" value="#ffffff">
+                            <button id="resizeImageBtn" class="actionButton" type="button">Resize image</button>
+                            <div id="resizeResults" class="imageResults" aria-live="polite"></div>
+                            <button id="resetResizer" class="secondaryButton" type="button">Reset</button>
+                            <p id="resizeStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="color-converter">
+                            <div class="cardTopline"><span>COLOR CONVERTER</span><span class="cardStep">08</span></div>
+                            <h3 class="cardTitle">Get color values and check contrast.</h3>
+                            <p class="helpText">Enter HEX, RGB, or HSL. Conversion and contrast checks run locally.</p>
+                            <label for="colorHex">Color (HEX, RGB, or HSL)</label>
+                            <input id="colorHex" class="localToolInput" type="text" value="#3478F6" autocomplete="off" spellcheck="false">
+                            <div class="colorSwatches">
+                                <div><span id="colorSwatch" class="colorSwatch" aria-hidden="true"></span><span>Foreground</span></div>
+                                <label for="colorBackground">Background
+                                    <input id="colorBackground" class="colorInput" type="color" value="#FFFFFF">
+                                </label>
+                            </div>
+                            <label for="colorHexOutput">HEX</label>
+                            <div class="colorOutputRow">
+                                <input id="colorHexOutput" class="localToolOutput" type="text" readonly>
+                                <button class="secondaryButton" type="button" data-copy-color="colorHexOutput">Copy</button>
+                            </div>
+                            <label for="colorRgbOutput">RGB</label>
+                            <div class="colorOutputRow">
+                                <input id="colorRgbOutput" class="localToolOutput" type="text" readonly>
+                                <button class="secondaryButton" type="button" data-copy-color="colorRgbOutput">Copy</button>
+                            </div>
+                            <label for="colorHslOutput">HSL</label>
+                            <div class="colorOutputRow">
+                                <input id="colorHslOutput" class="localToolOutput" type="text" readonly>
+                                <button class="secondaryButton" type="button" data-copy-color="colorHslOutput">Copy</button>
+                            </div>
+                            <p id="colorContrast" class="colorContrast" aria-live="polite"></p>
+                            <p id="colorStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
                     </div>
                 </section>
             </section>

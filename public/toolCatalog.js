@@ -40,6 +40,56 @@ const toolCatalog = [
         route: "#jsonInput"
     },
     {
+        id: "csv-json-converter",
+        name: "Convert CSV and JSON",
+        category: "Developer",
+        keywords: ["table", "spreadsheet", "comma-separated", "data", "headers"],
+        description: "Convert CSV and JSON with delimiter and header options.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#csvInput"
+    },
+    {
+        id: "image-compressor",
+        name: "Compress images",
+        category: "Images",
+        keywords: ["reduce size", "optimize", "batch", "jpg", "png", "webp"],
+        description: "Compress a batch of images and compare output size.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#compressorFiles"
+    },
+    {
+        id: "image-converter",
+        name: "Convert image formats",
+        category: "Images",
+        keywords: ["jpg", "jpeg", "png", "webp", "convert", "batch"],
+        description: "Convert local JPG, PNG, and WebP images.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#converterFiles"
+    },
+    {
+        id: "image-resizer",
+        name: "Resize images",
+        category: "Images",
+        keywords: ["width", "height", "percentage", "aspect ratio", "crop"],
+        description: "Resize images with aspect-ratio and fit controls.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#resizeFiles"
+    },
+    {
+        id: "color-converter",
+        name: "Convert colors",
+        category: "Design",
+        keywords: ["hex", "rgb", "hsl", "contrast", "accessibility"],
+        description: "Convert color values and check text contrast.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#colorHex"
+    },
+    {
         id: "base64",
         name: "Encode or decode Base64",
         category: "Utilities",

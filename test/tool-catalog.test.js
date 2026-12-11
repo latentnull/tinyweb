@@ -9,6 +9,11 @@ const {
 test("tool catalog filters by keyword and category", () => {
     assert.deepEqual(filterToolCatalog("QR", "Utilities").map(tool => tool.id), ["qr-code"]);
     assert.deepEqual(filterToolCatalog("minify", "Developer").map(tool => tool.id), ["json-formatter"]);
+    assert.deepEqual(filterToolCatalog("spreadsheet", "Developer").map(tool => tool.id), ["csv-json-converter"]);
+    assert.deepEqual(filterToolCatalog("batch", "Images").map(tool => tool.id), [
+        "image-compressor",
+        "image-converter"
+    ]);
     assert.deepEqual(filterToolCatalog("server-backed").map(tool => tool.id), [
         "short-link",
         "clipboard-sharing"
@@ -20,6 +25,6 @@ test("tool catalog filters by keyword and category", () => {
 });
 
 test("tool categories follow catalog order and include All", () => {
-    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Utilities"]);
+    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Images", "Design", "Utilities"]);
     assert.ok(toolCatalog.every(tool => tool.id && tool.name && tool.route && tool.processingLabel));
 });

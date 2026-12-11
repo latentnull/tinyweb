@@ -14,6 +14,10 @@ test("tool catalog filters by keyword and category", () => {
         "image-compressor",
         "image-converter"
     ]);
+    assert.deepEqual(filterToolCatalog("rotate", "Documents").map(tool => tool.id), [
+        "pdf-merge",
+        "pdf-split"
+    ]);
     assert.deepEqual(filterToolCatalog("server-backed").map(tool => tool.id), [
         "short-link",
         "clipboard-sharing"
@@ -25,6 +29,6 @@ test("tool catalog filters by keyword and category", () => {
 });
 
 test("tool categories follow catalog order and include All", () => {
-    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Images", "Design", "Utilities"]);
+    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Images", "Design", "Documents", "Utilities"]);
     assert.ok(toolCatalog.every(tool => tool.id && tool.name && tool.route && tool.processingLabel));
 });

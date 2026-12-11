@@ -502,6 +502,36 @@
                             <p id="colorContrast" class="colorContrast" aria-live="polite"></p>
                             <p id="colorStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
+
+                        <div class="toolCard localToolCard pdfToolCard" data-tool-id="pdf-merge">
+                            <div class="cardTopline"><span>MERGE PDFS</span><span class="cardStep">09</span></div>
+                            <h3 class="cardTitle">Bring PDF pages together.</h3>
+                            <p class="helpText">PDFs stay in your browser. Select page ranges, reorder files or pages, and rotate before merging. Up to 20 files, 50 MB each, and 500 pages total.</p>
+                            <label for="mergePdfFiles">Choose PDFs</label>
+                            <input id="mergePdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+                            <button id="loadMergePdfs" class="secondaryButton" type="button">Load PDF pages</button>
+                            <div id="mergePdfDocuments" class="pdfDocumentList"></div>
+                            <button id="mergePdfsBtn" class="actionButton" type="button" disabled>Merge selected pages</button>
+                            <button id="resetMergePdfs" class="secondaryButton" type="button">Reset</button>
+                            <p id="mergePdfStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard pdfToolCard" data-tool-id="pdf-split">
+                            <div class="cardTopline"><span>SPLIT / ROTATE PDF</span><span class="cardStep">10</span></div>
+                            <h3 class="cardTitle">Choose the pages you need.</h3>
+                            <p class="helpText">Extract a page range, rotate individual pages, or split the whole document into a ZIP. Processing stays in your browser (up to 50 MB and 500 pages).</p>
+                            <label for="splitPdfFile">Choose a PDF</label>
+                            <input id="splitPdfFile" type="file" accept="application/pdf,.pdf">
+                            <button id="loadSplitPdf" class="secondaryButton" type="button">Load PDF pages</button>
+                            <label for="splitPageRanges">Pages to extract</label>
+                            <input id="splitPageRanges" class="localToolInput" type="text" inputmode="text" autocomplete="off" placeholder="For example: 1-3, 5">
+                            <button id="applySplitRanges" class="secondaryButton" type="button">Apply page range</button>
+                            <div id="splitPdfPages" class="pdfPageList"></div>
+                            <button id="extractPdfPagesBtn" class="actionButton" type="button" disabled>Download selected pages</button>
+                            <button id="splitPdfZipBtn" class="secondaryButton" type="button" disabled>Split every page as ZIP</button>
+                            <button id="resetSplitPdf" class="secondaryButton" type="button">Reset</button>
+                            <p id="splitPdfStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
                     </div>
                 </section>
             </section>

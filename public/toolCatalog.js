@@ -90,6 +90,26 @@ const toolCatalog = [
         route: "#colorHex"
     },
     {
+        id: "pdf-merge",
+        name: "Merge PDFs",
+        category: "Documents",
+        keywords: ["pdf", "combine", "reorder", "pages", "rotate"],
+        description: "Merge local PDFs after selecting, reordering, and rotating pages.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#mergePdfFiles"
+    },
+    {
+        id: "pdf-split",
+        name: "Split or rotate a PDF",
+        category: "Documents",
+        keywords: ["pdf", "extract", "split", "page range", "rotate"],
+        description: "Extract page ranges or split a local PDF into individual pages.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#splitPdfFile"
+    },
+    {
         id: "base64",
         name: "Encode or decode Base64",
         category: "Utilities",

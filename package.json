@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "prisma generate && esbuild public/script.js --bundle --platform=browser --format=iife --outfile=public/app.js",
+    "build": "prisma generate && esbuild public/script.js --bundle --platform=browser --format=iife --outfile=public/app.js && esbuild node_modules/pdfjs-dist/build/pdf.worker.min.mjs --bundle --platform=browser --format=esm --minify --outfile=public/pdf.worker.mjs",
     "test": "node --test",
     "prestart": "npm run build",
     "start": "node src/localServer.js",
@@ -22,7 +22,9 @@
     "@prisma/client": "^6.19.3",
     "@vercel/blob": "^2.9.0",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

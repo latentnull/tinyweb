@@ -26,6 +26,19 @@ import {
     validateImageFiles
 } from "./imageTools.js";
 import { convertColor, getContrastRatio } from "./colorTools.js";
+import * as pdfjsLib from "pdfjs-dist/build/pdf.mjs";
+import {
+    MAX_PDF_BATCH_BYTES,
+    buildPdfFromPages,
+    extractPdfPages,
+    formatPdfBytes,
+    loadPdfDocument,
+    parsePageRanges,
+    readPdfFile,
+    validatePdfFiles
+} from "./pdfTools.js";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_GUEST_FILE_BYTES = 25 * 1024 * 1024;
@@ -1504,6 +1517,516 @@ document.getElementById("resetConverter").addEventListener("click", () => {
 });
 updateCompressorOptions();
 updateConverterOptions();
+
+const MAX_PDF_PAGES_PER_BATCH = 500;
+const mergePdfDocumentsElement = document.getElementById("mergePdfDocuments");
+const splitPdfPagesElement = document.getElementById("splitPdfPages");
+let mergePdfDocuments = [];
+let splitPdfDocument = null;
+const pdfThumbnailJobs = new WeakMap();
+const pdfThumbnailObserver = typeof IntersectionObserver === "function"
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) {
+                return;
+            }
+            pdfThumbnailObserver.unobserve(entry.target);
+            const render = pdfThumbnailJobs.get(entry.target);
+            if (render) {
+                void render();
+            }
+        });
+    }, { rootMargin: "350px" })
+    : null;
+
+function clearPdfPageList(element) {
+    element.querySelectorAll(".pdfPageCanvas").forEach(canvas => {
+        if (pdfThumbnailObserver) {
+            pdfThumbnailObserver.unobserve(canvas);
+        }
+    });
+    element.replaceChildren();
+}
+
+function destroyPdfDocument(documentData) {
+    if (documentData && documentData.pdfjsDocument) {
+        void documentData.pdfjsDocument.destroy().catch(error => {
+            console.error("Could not release PDF preview resources", error);
+        });
+    }
+}
+
+function queuePdfThumbnail(canvas, status, pdfDocument, pageNumber, rotation) {
+    const render = async () => {
+        if (!canvas.isConnected || canvas.dataset.rendered === "true") {
+            return;
+        }
+
+        try {
+            const page = await pdfDocument.getPage(pageNumber);
+            const pageRotation = ((page.rotate + rotation) % 360 + 360) % 360;
+            const baseViewport = page.getViewport({ scale: 1, rotation: pageRotation });
+            const scale = Math.min(1, 180 / baseViewport.width, 240 / baseViewport.height);
+            const viewport = page.getViewport({ scale, rotation: pageRotation });
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            await page.render({
+                canvasContext: canvas.getContext("2d"),
+                viewport
+            }).promise;
+            canvas.dataset.rendered = "true";
+            status.remove();
+        } catch (error) {
+            console.error(`Could not render PDF page ${pageNumber}`, error);
+            status.textContent = `Preview unavailable: ${error.message}`;
+            status.classList.add("error");
+        }
+    };
+
+    pdfThumbnailJobs.set(canvas, render);
+    if (pdfThumbnailObserver) {
+        pdfThumbnailObserver.observe(canvas);
+    } else {
+        void render();
+    }
+}
+
+function createPdfAction(label, action, attributes = {}) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondaryButton pdfPageAction";
+    button.textContent = label;
+    button.dataset.pdfAction = action;
+    Object.entries(attributes).forEach(([name, value]) => {
+        button.dataset[name] = String(value);
+    });
+    return button;
+}
+
+function createPdfPageCard(documentData, page, documentIndex, pageIndex, mode) {
+    const card = document.createElement("article");
+    card.className = "pdfPageCard";
+
+    const preview = document.createElement("div");
+    preview.className = "pdfPagePreview";
+    const canvas = document.createElement("canvas");
+    canvas.className = "pdfPageCanvas";
+    canvas.width = 1;
+    canvas.height = 1;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `Preview of page ${page.pageNumber} in ${documentData.file.name}`);
+    const previewStatus = document.createElement("span");
+    previewStatus.className = "pdfPagePreviewStatus";
+    previewStatus.textContent = "Loading page preview...";
+    preview.append(canvas, previewStatus);
+    queuePdfThumbnail(canvas, previewStatus, documentData.pdfjsDocument, page.pageNumber, page.rotation);
+
+    const details = document.createElement("div");
+    details.className = "pdfPageDetails";
+    const pageLabel = document.createElement("strong");
+    pageLabel.textContent = `Page ${page.pageNumber}`;
+    const rotationLabel = document.createElement("span");
+    rotationLabel.textContent = page.rotation ? `Rotated ${page.rotation}°` : "Original rotation";
+    details.append(pageLabel, rotationLabel);
+
+    const controls = document.createElement("div");
+    controls.className = "pdfPageControls";
+    const includeLabel = document.createElement("label");
+    includeLabel.className = "pdfPageInclude";
+    const include = document.createElement("input");
+    include.type = "checkbox";
+    include.checked = page.selected;
+    include.dataset.pdfPageSelect = "true";
+    include.dataset.documentIndex = String(documentIndex);
+    include.dataset.pageIndex = String(pageIndex);
+    include.setAttribute("aria-label", `Include page ${page.pageNumber}`);
+    includeLabel.append(include, document.createTextNode("Include"));
+    controls.appendChild(includeLabel);
+
+    if (mode === "merge") {
+        const moveUp = createPdfAction("Up", "page-up", { documentIndex, pageIndex });
+        moveUp.setAttribute("aria-label", `Move page ${page.pageNumber} up`);
+        moveUp.disabled = pageIndex === 0;
+        const moveDown = createPdfAction("Down", "page-down", { documentIndex, pageIndex });
+        moveDown.setAttribute("aria-label", `Move page ${page.pageNumber} down`);
+        moveDown.disabled = pageIndex === documentData.pages.length - 1;
+        controls.append(moveUp, moveDown);
+    }
+    const rotateLeft = createPdfAction("Rotate left", "rotate-left", { documentIndex, pageIndex });
+    rotateLeft.setAttribute("aria-label", `Rotate page ${page.pageNumber} left`);
+    const rotateRight = createPdfAction("Rotate right", "rotate-right", { documentIndex, pageIndex });
+    rotateRight.setAttribute("aria-label", `Rotate page ${page.pageNumber} right`);
+    controls.append(rotateLeft, rotateRight);
+    card.append(preview, details, controls);
+    return card;
+}
+
+function renderPdfPages(container, documentData, documentIndex, mode) {
+    const pages = document.createElement("div");
+    pages.className = "pdfPageList";
+    documentData.pages.forEach((page, pageIndex) => {
+        pages.appendChild(createPdfPageCard(documentData, page, documentIndex, pageIndex, mode));
+    });
+    container.appendChild(pages);
+}
+
+function updatePdfActionButtons() {
+    const mergeHasSelection = mergePdfDocuments.some(documentData =>
+        documentData.pages.some(page => page.selected)
+    );
+    document.getElementById("mergePdfsBtn").disabled = !mergeHasSelection;
+
+    const splitHasSelection = Boolean(splitPdfDocument && splitPdfDocument.pages.some(page => page.selected));
+    document.getElementById("extractPdfPagesBtn").disabled = !splitHasSelection;
+    document.getElementById("splitPdfZipBtn").disabled = !splitPdfDocument;
+}
+
+function renderMergePdfDocuments() {
+    clearPdfPageList(mergePdfDocumentsElement);
+    mergePdfDocuments.forEach((documentData, documentIndex) => {
+        const section = document.createElement("section");
+        section.className = "pdfDocument";
+
+        const heading = document.createElement("div");
+        heading.className = "pdfDocumentHeading";
+        const name = document.createElement("strong");
+        name.textContent = documentData.file.name;
+        const pageCount = document.createElement("span");
+        pageCount.textContent = `${documentData.pages.length} pages · ${formatPdfBytes(documentData.file.size)}`;
+        const orderControls = document.createElement("div");
+        orderControls.className = "pdfPageControls";
+        const moveUp = createPdfAction("Move file up", "document-up", { documentIndex });
+        const moveDown = createPdfAction("Move file down", "document-down", { documentIndex });
+        moveUp.disabled = documentIndex === 0;
+        moveDown.disabled = documentIndex === mergePdfDocuments.length - 1;
+        orderControls.append(moveUp, moveDown);
+        heading.append(name, pageCount, orderControls);
+
+        const rangeLabel = document.createElement("label");
+        rangeLabel.className = "pdfPageRangeLabel";
+        rangeLabel.textContent = "Pages to include (blank selects all)";
+        const rangeInput = document.createElement("input");
+        rangeInput.type = "text";
+        rangeInput.className = "localToolInput";
+        rangeInput.value = documentData.rangeText;
+        rangeInput.placeholder = `1-${documentData.pages.length}`;
+        rangeInput.dataset.pdfRange = "true";
+        rangeInput.dataset.documentIndex = String(documentIndex);
+        rangeLabel.appendChild(rangeInput);
+        const applyRange = createPdfAction("Apply page range", "apply-range", { documentIndex });
+
+        section.append(heading, rangeLabel, applyRange);
+        renderPdfPages(section, documentData, documentIndex, "merge");
+        mergePdfDocumentsElement.appendChild(section);
+    });
+    updatePdfActionButtons();
+}
+
+function renderSplitPdfPages() {
+    clearPdfPageList(splitPdfPagesElement);
+    if (splitPdfDocument) {
+        renderPdfPages(splitPdfPagesElement, splitPdfDocument, 0, "split");
+    }
+    updatePdfActionButtons();
+}
+
+async function loadLocalPdf(file) {
+    const bytes = await readPdfFile(file);
+    const parsedDocument = await loadPdfDocument(bytes);
+    const pageCount = parsedDocument.getPageCount();
+    if (pageCount > MAX_PDF_PAGES_PER_BATCH) {
+        throw new Error(`PDFs may contain no more than ${MAX_PDF_PAGES_PER_BATCH} pages per batch.`);
+    }
+
+    const pdfjsDocument = await pdfjsLib.getDocument({
+        data: bytes.slice(),
+        isEvalSupported: false,
+        enableXfa: false,
+        useSystemFonts: true
+    }).promise;
+    if (pdfjsDocument.numPages !== pageCount) {
+        await pdfjsDocument.destroy();
+        throw new Error(`Could not read all pages in "${file.name}".`);
+    }
+
+    return {
+        file,
+        bytes,
+        pdfjsDocument,
+        rangeText: "",
+        pages: Array.from({ length: pageCount }, (_, index) => ({
+            pageNumber: index + 1,
+            rotation: 0,
+            selected: true
+        }))
+    };
+}
+
+function swapItems(items, firstIndex, secondIndex) {
+    [items[firstIndex], items[secondIndex]] = [items[secondIndex], items[firstIndex]];
+}
+
+async function loadMergePdfs() {
+    const button = document.getElementById("loadMergePdfs");
+    const files = getFilesFromInput(document.getElementById("mergePdfFiles"));
+    const loadedDocuments = [];
+    button.disabled = true;
+    try {
+        validatePdfFiles(files);
+        let totalPages = 0;
+        for (let index = 0; index < files.length; index += 1) {
+            setStatus(document.getElementById("mergePdfStatus"), `Reading PDF ${index + 1} of ${files.length} locally...`);
+            const documentData = await loadLocalPdf(files[index]);
+            totalPages += documentData.pages.length;
+            if (totalPages > MAX_PDF_PAGES_PER_BATCH) {
+                destroyPdfDocument(documentData);
+                throw new Error(`Select no more than ${MAX_PDF_PAGES_PER_BATCH} pages total.`);
+            }
+            loadedDocuments.push(documentData);
+        }
+
+        mergePdfDocuments.forEach(destroyPdfDocument);
+        mergePdfDocuments = loadedDocuments;
+        renderMergePdfDocuments();
+        setStatus(document.getElementById("mergePdfStatus"), `Loaded ${totalPages} PDF ${totalPages === 1 ? "page" : "pages"} locally.`);
+    } catch (error) {
+        loadedDocuments.forEach(destroyPdfDocument);
+        setStatus(document.getElementById("mergePdfStatus"), error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function applyMergePageRange(documentIndex, input) {
+    const documentData = mergePdfDocuments[documentIndex];
+    if (!documentData) {
+        return;
+    }
+    try {
+        const selectedPages = new Set(parsePageRanges(input.value, documentData.pages.length));
+        documentData.rangeText = input.value;
+        documentData.pages.forEach(page => {
+            page.selected = selectedPages.has(page.pageNumber);
+        });
+        renderMergePdfDocuments();
+        setStatus(document.getElementById("mergePdfStatus"), `Selected ${selectedPages.size} pages from ${documentData.file.name}.`);
+    } catch (error) {
+        setStatus(document.getElementById("mergePdfStatus"), error.message, true);
+    }
+}
+
+function applyPdfPageAction(event, mode) {
+    const actionButton = event.target.closest("[data-pdf-action]");
+    if (!actionButton) {
+        return;
+    }
+    const documentIndex = Number(actionButton.dataset.documentIndex);
+    const pageIndex = Number(actionButton.dataset.pageIndex);
+
+    if (mode === "merge" && actionButton.dataset.pdfAction.startsWith("document-")) {
+        const nextIndex = documentIndex + (actionButton.dataset.pdfAction === "document-up" ? -1 : 1);
+        if (mergePdfDocuments[documentIndex] && mergePdfDocuments[nextIndex]) {
+            swapItems(mergePdfDocuments, documentIndex, nextIndex);
+            renderMergePdfDocuments();
+        }
+        return;
+    }
+
+    const documentData = mode === "merge"
+        ? mergePdfDocuments[documentIndex]
+        : splitPdfDocument;
+    if (!documentData) {
+        return;
+    }
+
+    if (actionButton.dataset.pdfAction === "apply-range") {
+        const section = actionButton.closest(".pdfDocument");
+        applyMergePageRange(documentIndex, section.querySelector("[data-pdf-range]"));
+        return;
+    }
+
+    const page = documentData.pages[pageIndex];
+    if (!page) {
+        return;
+    }
+    if (actionButton.dataset.pdfAction === "rotate-left") {
+        page.rotation = (page.rotation + 270) % 360;
+    } else if (actionButton.dataset.pdfAction === "rotate-right") {
+        page.rotation = (page.rotation + 90) % 360;
+    } else if (mode === "merge" && actionButton.dataset.pdfAction === "page-up" && pageIndex > 0) {
+        swapItems(documentData.pages, pageIndex, pageIndex - 1);
+    } else if (mode === "merge" && actionButton.dataset.pdfAction === "page-down" && pageIndex < documentData.pages.length - 1) {
+        swapItems(documentData.pages, pageIndex, pageIndex + 1);
+    } else {
+        return;
+    }
+
+    if (mode === "merge") {
+        renderMergePdfDocuments();
+    } else {
+        renderSplitPdfPages();
+    }
+}
+
+mergePdfDocumentsElement.addEventListener("change", event => {
+    const input = event.target.closest("[data-pdf-page-select]");
+    if (!input) {
+        return;
+    }
+    const documentData = mergePdfDocuments[Number(input.dataset.documentIndex)];
+    const page = documentData && documentData.pages[Number(input.dataset.pageIndex)];
+    if (page) {
+        page.selected = input.checked;
+        updatePdfActionButtons();
+    }
+});
+mergePdfDocumentsElement.addEventListener("click", event => applyPdfPageAction(event, "merge"));
+document.getElementById("loadMergePdfs").addEventListener("click", loadMergePdfs);
+document.getElementById("mergePdfsBtn").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+        const output = await buildPdfFromPages(mergePdfDocuments.map(documentData => ({
+            bytes: documentData.bytes,
+            pages: documentData.pages
+                .filter(page => page.selected)
+                .map(page => ({ pageNumber: page.pageNumber, rotation: page.rotation }))
+        })));
+        if (output.byteLength > MAX_PDF_BATCH_BYTES) {
+            throw new Error(`Merged PDF must be smaller than ${formatPdfBytes(MAX_PDF_BATCH_BYTES)}.`);
+        }
+        downloadBlob(new Blob([output], { type: "application/pdf" }), "tinyweb-merged.pdf");
+        setStatus(document.getElementById("mergePdfStatus"), `Merged PDF downloaded (${formatPdfBytes(output.byteLength)}).`);
+    } catch (error) {
+        setStatus(document.getElementById("mergePdfStatus"), error.message, true);
+    } finally {
+        updatePdfActionButtons();
+    }
+});
+document.getElementById("resetMergePdfs").addEventListener("click", () => {
+    mergePdfDocuments.forEach(destroyPdfDocument);
+    mergePdfDocuments = [];
+    document.getElementById("mergePdfFiles").value = "";
+    clearPdfPageList(mergePdfDocumentsElement);
+    updatePdfActionButtons();
+    setStatus(document.getElementById("mergePdfStatus"), "");
+});
+
+async function loadSplitPdf() {
+    const button = document.getElementById("loadSplitPdf");
+    const [file] = getFilesFromInput(document.getElementById("splitPdfFile"));
+    button.disabled = true;
+    try {
+        validatePdfFiles(file ? [file] : []);
+        const loadedDocument = await loadLocalPdf(file);
+        if (splitPdfDocument) {
+            destroyPdfDocument(splitPdfDocument);
+        }
+        splitPdfDocument = loadedDocument;
+        document.getElementById("splitPageRanges").value = "";
+        renderSplitPdfPages();
+        setStatus(document.getElementById("splitPdfStatus"), `Loaded ${loadedDocument.pages.length} pages locally.`);
+    } catch (error) {
+        setStatus(document.getElementById("splitPdfStatus"), error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+document.getElementById("loadSplitPdf").addEventListener("click", loadSplitPdf);
+document.getElementById("applySplitRanges").addEventListener("click", () => {
+    if (!splitPdfDocument) {
+        setStatus(document.getElementById("splitPdfStatus"), "Load a PDF first.", true);
+        return;
+    }
+    try {
+        const selectedPages = new Set(parsePageRanges(
+            document.getElementById("splitPageRanges").value,
+            splitPdfDocument.pages.length
+        ));
+        splitPdfDocument.pages.forEach(page => {
+            page.selected = selectedPages.has(page.pageNumber);
+        });
+        renderSplitPdfPages();
+        setStatus(document.getElementById("splitPdfStatus"), `Selected ${selectedPages.size} pages.`);
+    } catch (error) {
+        setStatus(document.getElementById("splitPdfStatus"), error.message, true);
+    }
+});
+splitPdfPagesElement.addEventListener("change", event => {
+    const input = event.target.closest("[data-pdf-page-select]");
+    if (!input || !splitPdfDocument) {
+        return;
+    }
+    const page = splitPdfDocument.pages[Number(input.dataset.pageIndex)];
+    if (page) {
+        page.selected = input.checked;
+        updatePdfActionButtons();
+    }
+});
+splitPdfPagesElement.addEventListener("click", event => applyPdfPageAction(event, "split"));
+document.getElementById("extractPdfPagesBtn").addEventListener("click", async event => {
+    if (!splitPdfDocument) {
+        setStatus(document.getElementById("splitPdfStatus"), "Load a PDF first.", true);
+        return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+        const selectedPages = splitPdfDocument.pages.filter(page => page.selected);
+        const output = await extractPdfPages(
+            splitPdfDocument.bytes,
+            selectedPages.map(page => page.pageNumber),
+            Object.fromEntries(selectedPages.map(page => [page.pageNumber, page.rotation]))
+        );
+        if (output.byteLength > MAX_PDF_BATCH_BYTES) {
+            throw new Error(`Output PDF must be smaller than ${formatPdfBytes(MAX_PDF_BATCH_BYTES)}.`);
+        }
+        downloadBlob(new Blob([output], { type: "application/pdf" }), "tinyweb-extracted-pages.pdf");
+        setStatus(document.getElementById("splitPdfStatus"), `Selected pages downloaded (${formatPdfBytes(output.byteLength)}).`);
+    } catch (error) {
+        setStatus(document.getElementById("splitPdfStatus"), error.message, true);
+    } finally {
+        updatePdfActionButtons();
+    }
+});
+document.getElementById("splitPdfZipBtn").addEventListener("click", async event => {
+    if (!splitPdfDocument) {
+        setStatus(document.getElementById("splitPdfStatus"), "Load a PDF first.", true);
+        return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+        const outputFiles = [];
+        for (const page of splitPdfDocument.pages) {
+            const bytes = await extractPdfPages(
+                splitPdfDocument.bytes,
+                [page.pageNumber],
+                { [page.pageNumber]: page.rotation }
+            );
+            const pageName = `page-${String(page.pageNumber).padStart(3, "0")}.pdf`;
+            outputFiles.push({ name: pageName, blob: new Blob([bytes], { type: "application/pdf" }) });
+        }
+        const archive = await createZipBlob(outputFiles);
+        downloadBlob(archive, "tinyweb-split-pages.zip");
+        setStatus(document.getElementById("splitPdfStatus"), `Downloaded ${outputFiles.length} pages as a ZIP.`);
+    } catch (error) {
+        setStatus(document.getElementById("splitPdfStatus"), error.message, true);
+    } finally {
+        updatePdfActionButtons();
+    }
+});
+document.getElementById("resetSplitPdf").addEventListener("click", () => {
+    destroyPdfDocument(splitPdfDocument);
+    splitPdfDocument = null;
+    document.getElementById("splitPdfFile").value = "";
+    document.getElementById("splitPageRanges").value = "";
+    clearPdfPageList(splitPdfPagesElement);
+    updatePdfActionButtons();
+    setStatus(document.getElementById("splitPdfStatus"), "");
+});
+updatePdfActionButtons();
 
 const resizeFiles = document.getElementById("resizeFiles");
 const resizeWidth = document.getElementById("resizeWidth");

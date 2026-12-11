@@ -1975,6 +1975,152 @@ summary:focus-visible {
     color: var(--blue-dark);
 }
 
+.pdfToolCard {
+    grid-column: 1 / -1;
+}
+
+.pdfDocumentList,
+.pdfPageList {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pdfDocument {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--paper);
+}
+
+.pdfDocumentHeading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    align-items: center;
+}
+
+.pdfDocumentHeading > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+}
+
+.pdfDocumentHeading > span {
+    color: var(--muted);
+    font-size: 9px;
+}
+
+.pdfDocumentHeading .pdfPageControls {
+    grid-column: 1 / -1;
+}
+
+.pdfPageRangeLabel {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.pdfPageRangeLabel input {
+    margin: 0;
+}
+
+.pdfPageList {
+    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+    gap: 8px;
+}
+
+.pdfPageCard {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+}
+
+.pdfPagePreview {
+    display: grid;
+    min-height: 120px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--blue-pale);
+}
+
+.pdfPageCanvas {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 240px;
+    box-shadow: 0 2px 8px rgba(20, 33, 54, 0.18);
+}
+
+.pdfPagePreviewStatus {
+    padding: 8px;
+    color: var(--muted);
+    font-size: 9px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.pdfPagePreviewStatus.error {
+    color: #b42318;
+}
+
+.pdfPageDetails {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pdfPageDetails strong {
+    font-size: 10px;
+}
+
+.pdfPageDetails span {
+    color: var(--muted);
+    font-size: 9px;
+}
+
+.pdfPageControls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pdfPageInclude {
+    display: inline-flex;
+    min-height: 28px;
+    align-items: center;
+    gap: 5px;
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 9px;
+}
+
+.toolCard .pdfPageInclude input {
+    width: 14px;
+    min-height: 14px;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--blue);
+}
+
+.pdfPageAction {
+    min-height: 28px;
+    padding: 5px 7px;
+    font-size: 8px;
+}
+
 .utilityCards .buttonRow {
     margin: 0 0 12px;
 }

@@ -8,6 +8,9 @@ A Vercel-ready collection of small web tools built with Express, Prisma, Postgre
 - Share files from a private Blob store with unlisted, expiring links (25 MB without an account; 100 MB when signed in).
 - Move clipboard text between devices with an expiring share code, without an account.
 - Encode and decode Base64 locally in the browser.
+- Generate secure passwords and passphrases; hash files with SHA-256 locally.
+- Customize QR codes, convert common units, encode URLs, and convert timestamps.
+- Merge, reorder, rotate, extract, or split PDF pages locally in the browser.
 
 ## Accounts and shares
 

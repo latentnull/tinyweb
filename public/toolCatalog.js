@@ -90,6 +90,26 @@ const toolCatalog = [
         route: "#colorHex"
     },
     {
+        id: "password-generator",
+        name: "Generate a password",
+        category: "Security",
+        keywords: ["password", "passphrase", "random", "secure", "crypto"],
+        description: "Generate a strong password or memorable passphrase locally.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#passwordLength"
+    },
+    {
+        id: "file-hash-checker",
+        name: "Check a file hash",
+        category: "Security",
+        keywords: ["sha256", "sha-256", "checksum", "digest", "verify", "integrity"],
+        description: "Calculate and compare a file's SHA-256 digest in safe chunks.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#hashFileInput"
+    },
+    {
         id: "pdf-merge",
         name: "Merge PDFs",
         category: "Documents",
@@ -121,13 +141,43 @@ const toolCatalog = [
     },
     {
         id: "qr-code",
-        name: "Create a QR code",
+        name: "Create a custom QR code",
         category: "Utilities",
-        keywords: ["qr", "qrcode", "code", "url", "text"],
-        description: "Turn text or a link into a downloadable QR code.",
+        keywords: ["qr", "qrcode", "wifi", "vcard", "svg", "png", "error correction"],
+        description: "Create crisp, customizable QR codes for text, Wi-Fi, or contacts.",
         processing: "local",
         processingLabel: "Runs in your browser",
         route: "#qrInput"
+    },
+    {
+        id: "unit-converter",
+        name: "Convert units",
+        category: "Utilities",
+        keywords: ["length", "mass", "temperature", "area", "volume", "speed", "data", "time"],
+        description: "Convert values across common measurement and data units.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#unitCategory"
+    },
+    {
+        id: "url-encoder",
+        name: "Encode or inspect a URL",
+        category: "Developer",
+        keywords: ["url", "uri", "encode", "decode", "query", "parameters"],
+        description: "Encode or decode URL text and inspect HTTP query parameters.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#urlToolInput"
+    },
+    {
+        id: "timestamp-converter",
+        name: "Convert timestamps",
+        category: "Developer",
+        keywords: ["epoch", "unix", "timestamp", "utc", "iso", "relative", "date"],
+        description: "Convert epoch seconds, milliseconds, or ISO dates to readable times.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#timestampInput"
     }
 ];
 

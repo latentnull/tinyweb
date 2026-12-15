@@ -37,6 +37,23 @@ import {
     readPdfFile,
     validatePdfFiles
 } from "./pdfTools.js";
+import {
+    generatePassphrase,
+    generatePassword
+} from "./passwordTools.js";
+import {
+    compareSha256,
+    formatBytes,
+    hashFileSha256,
+    MAX_HASH_FILE_BYTES
+} from "./hashTools.js";
+import { buildQrPayload, createQrSvg } from "./qrTools.js";
+import { convertUnit, UNIT_DEFINITIONS } from "./unitConverter.js";
+import { encodeUrlValue, inspectUrlQuery } from "./urlTools.js";
+import {
+    getTimestampFormats,
+    parseTimestampInput
+} from "./timestampTools.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -2249,24 +2266,465 @@ document.querySelectorAll("[data-copy-color]").forEach(button => {
 });
 updateColorTool();
 
-document.getElementById("createQRBtn").addEventListener("click", () => {
-    const value = document.getElementById("qrInput").value.trim();
-    const container = document.getElementById("utilityQRCode");
-    container.replaceChildren();
-    document.getElementById("downloadUtilityQR").classList.add("hidden");
-
-    if (!value) {
-        setStatus(document.getElementById("qrStatus"), "Enter text or a URL first.", true);
+const passwordMode = document.getElementById("passwordMode");
+const passwordOutput = document.getElementById("passwordOutput");
+const passwordStatus = document.getElementById("passwordStatus");
+const passwordLength = document.getElementById("passwordLength");
+passwordLength.addEventListener("input", () => {
+    document.getElementById("passwordLengthValue").value = passwordLength.value;
+});
+passwordMode.addEventListener("change", () => {
+    document.getElementById("passwordOptions").classList.toggle("hidden", passwordMode.value !== "password");
+    document.getElementById("passphraseOptions").classList.toggle("hidden", passwordMode.value !== "passphrase");
+    passwordOutput.value = "";
+    setStatus(passwordStatus, "");
+});
+document.getElementById("generatePasswordBtn").addEventListener("click", () => {
+    try {
+        passwordOutput.value = passwordMode.value === "passphrase"
+            ? generatePassphrase({
+                wordCount: Number(document.getElementById("passphraseWordCount").value),
+                separator: document.getElementById("passphraseSeparator").value,
+                capitalize: document.getElementById("passphraseCapitalize").checked
+            })
+            : generatePassword({
+                length: Number(passwordLength.value),
+                lowercase: document.getElementById("passwordLowercase").checked,
+                uppercase: document.getElementById("passwordUppercase").checked,
+                numbers: document.getElementById("passwordNumbers").checked,
+                symbols: document.getElementById("passwordSymbols").checked
+            });
+        setStatus(passwordStatus, passwordMode.value === "passphrase" ? "Passphrase generated locally." : "Password generated locally.");
+    } catch (error) {
+        setStatus(passwordStatus, error.message, true);
+    }
+});
+document.getElementById("copyPasswordOutput").addEventListener("click", async () => {
+    if (!passwordOutput.value) {
+        setStatus(passwordStatus, "Generate a value first.", true);
         return;
     }
-
-    new QRCode(container, { text: value, width: 180, height: 180 });
-    document.getElementById("downloadUtilityQR").classList.remove("hidden");
-    setStatus(document.getElementById("qrStatus"), "QR code created.");
+    try {
+        await copyText(passwordOutput.value);
+        setStatus(passwordStatus, "Generated value copied.");
+    } catch (error) {
+        setStatus(passwordStatus, error.message, true);
+    }
 });
 
-document.getElementById("downloadUtilityQR").addEventListener("click", () => {
-    downloadQrImage(document.getElementById("utilityQRCode"), "tinyweb-qr.png");
+const hashFileInput = document.getElementById("hashFileInput");
+const hashProgress = document.getElementById("hashProgress");
+const hashOutput = document.getElementById("hashOutput");
+const hashStatus = document.getElementById("hashStatus");
+const calculateHashBtn = document.getElementById("calculateHashBtn");
+hashFileInput.addEventListener("change", () => {
+    hashOutput.value = "";
+    document.getElementById("expectedHash").value = "";
+    hashProgress.classList.add("hidden");
+    const [file] = getFilesFromInput(hashFileInput);
+    if (file && file.size > MAX_HASH_FILE_BYTES) {
+        setStatus(hashStatus, `The selected file exceeds the ${formatBytes(MAX_HASH_FILE_BYTES)} hashing limit.`, true);
+        return;
+    }
+    setStatus(hashStatus, file ? `${file.name} (${formatBytes(file.size)}) selected.` : "");
+});
+calculateHashBtn.addEventListener("click", async () => {
+    const [file] = getFilesFromInput(hashFileInput);
+    if (!file) {
+        setStatus(hashStatus, "Choose a file first.", true);
+        return;
+    }
+    const expected = document.getElementById("expectedHash").value.trim();
+    if (expected) {
+        try {
+            compareSha256(expected, expected);
+        } catch (error) {
+            setStatus(hashStatus, error.message, true);
+            return;
+        }
+    }
+
+    calculateHashBtn.disabled = true;
+    hashProgress.value = 0;
+    hashProgress.classList.remove("hidden");
+    hashOutput.value = "";
+    try {
+        const digest = await hashFileSha256(file, {
+            onProgress: progress => {
+                hashProgress.value = progress;
+                setStatus(hashStatus, `Hashing locally: ${progress}%`);
+            }
+        });
+        hashOutput.value = digest;
+        if (expected) {
+            const matches = compareSha256(digest, expected);
+            setStatus(hashStatus, matches ? "SHA-256 matches the expected digest." : "SHA-256 does not match the expected digest.", !matches);
+        } else {
+            setStatus(hashStatus, `SHA-256 calculated locally for ${file.name} (${formatBytes(file.size)}).`);
+        }
+    } catch (error) {
+        setStatus(hashStatus, error.message, true);
+    } finally {
+        calculateHashBtn.disabled = false;
+    }
+});
+document.getElementById("copyHashOutput").addEventListener("click", async () => {
+    if (!hashOutput.value) {
+        setStatus(hashStatus, "Calculate a digest first.", true);
+        return;
+    }
+    try {
+        await copyText(hashOutput.value);
+        setStatus(hashStatus, "SHA-256 digest copied.");
+    } catch (error) {
+        setStatus(hashStatus, error.message, true);
+    }
+});
+document.getElementById("resetHashTool").addEventListener("click", () => {
+    hashFileInput.value = "";
+    document.getElementById("expectedHash").value = "";
+    hashOutput.value = "";
+    hashProgress.value = 0;
+    hashProgress.classList.add("hidden");
+    setStatus(hashStatus, "");
+});
+
+const unitCategory = document.getElementById("unitCategory");
+const unitFrom = document.getElementById("unitFrom");
+const unitTo = document.getElementById("unitTo");
+const unitFromValue = document.getElementById("unitFromValue");
+const unitToValue = document.getElementById("unitToValue");
+function renderUnitOptions() {
+    const units = UNIT_DEFINITIONS[unitCategory.value];
+    const previousFrom = unitFrom.value;
+    const previousTo = unitTo.value;
+    [unitFrom, unitTo].forEach(select => {
+        select.replaceChildren();
+        Object.entries(units).forEach(([value, unit]) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = unit.label;
+            select.appendChild(option);
+        });
+    });
+    unitFrom.value = units[previousFrom] ? previousFrom : Object.keys(units)[0];
+    unitTo.value = units[previousTo] ? previousTo : Object.keys(units)[1] || Object.keys(units)[0];
+    updateUnitConversion();
+}
+function updateUnitConversion(direction = "from") {
+    try {
+        const sourceValue = direction === "from" ? unitFromValue : unitToValue;
+        const targetValue = direction === "from" ? unitToValue : unitFromValue;
+        const fromUnit = direction === "from" ? unitFrom.value : unitTo.value;
+        const toUnit = direction === "from" ? unitTo.value : unitFrom.value;
+        const converted = convertUnit(sourceValue.value, unitCategory.value, fromUnit, toUnit);
+        targetValue.value = Number(converted.toPrecision(12)).toString();
+        setStatus(document.getElementById("unitStatus"), "Conversion updated.");
+    } catch (error) {
+        (direction === "from" ? unitToValue : unitFromValue).value = "";
+        setStatus(document.getElementById("unitStatus"), error.message, true);
+    }
+}
+unitCategory.addEventListener("change", renderUnitOptions);
+unitFrom.addEventListener("change", () => updateUnitConversion("from"));
+unitTo.addEventListener("change", () => updateUnitConversion("from"));
+unitFromValue.addEventListener("input", () => updateUnitConversion("from"));
+unitToValue.addEventListener("input", () => updateUnitConversion("to"));
+document.getElementById("swapUnitsBtn").addEventListener("click", () => {
+    const oldFrom = unitFrom.value;
+    unitFrom.value = unitTo.value;
+    unitTo.value = oldFrom;
+    unitFromValue.value = unitToValue.value;
+    updateUnitConversion();
+});
+renderUnitOptions();
+
+const urlToolInput = document.getElementById("urlToolInput");
+const urlToolOutput = document.getElementById("urlToolOutput");
+const urlToolStatus = document.getElementById("urlToolStatus");
+const urlQueryPreview = document.getElementById("urlQueryPreview");
+function renderUrlQuery(result) {
+    urlQueryPreview.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = `Query parameters (${result.parameters.length})`;
+    urlQueryPreview.appendChild(heading);
+    if (result.parameters.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "This URL has no query parameters.";
+        urlQueryPreview.appendChild(empty);
+        return;
+    }
+    const table = document.createElement("table");
+    const header = document.createElement("tr");
+    ["Name", "Value"].forEach(text => {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = text;
+        header.appendChild(cell);
+    });
+    const thead = document.createElement("thead");
+    thead.appendChild(header);
+    const tbody = document.createElement("tbody");
+    result.parameters.forEach(parameter => {
+        const row = document.createElement("tr");
+        [parameter.name, parameter.value].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+        tbody.appendChild(row);
+    });
+    table.append(thead, tbody);
+    urlQueryPreview.appendChild(table);
+}
+function runUrlConversion(operation) {
+    urlQueryPreview.replaceChildren();
+    try {
+        urlToolOutput.value = encodeUrlValue(urlToolInput.value, {
+            mode: document.getElementById("urlToolMode").value,
+            operation
+        });
+        setStatus(urlToolStatus, operation === "encode" ? "URL value encoded." : "URL value decoded.");
+    } catch (error) {
+        urlToolOutput.value = "";
+        setStatus(urlToolStatus, error.message, true);
+    }
+}
+document.getElementById("encodeUrlBtn").addEventListener("click", () => runUrlConversion("encode"));
+document.getElementById("decodeUrlBtn").addEventListener("click", () => runUrlConversion("decode"));
+document.getElementById("inspectUrlBtn").addEventListener("click", () => {
+    try {
+        const result = inspectUrlQuery(urlToolInput.value);
+        urlToolOutput.value = result.href;
+        renderUrlQuery(result);
+        setStatus(urlToolStatus, `Inspected ${result.parameters.length} query ${result.parameters.length === 1 ? "parameter" : "parameters"}.`);
+    } catch (error) {
+        urlToolOutput.value = "";
+        urlQueryPreview.replaceChildren();
+        setStatus(urlToolStatus, error.message, true);
+    }
+});
+document.getElementById("copyUrlOutput").addEventListener("click", async () => {
+    if (!urlToolOutput.value) {
+        setStatus(urlToolStatus, "Create a result first.", true);
+        return;
+    }
+    try {
+        await copyText(urlToolOutput.value);
+        setStatus(urlToolStatus, "Result copied.");
+    } catch (error) {
+        setStatus(urlToolStatus, error.message, true);
+    }
+});
+
+const timestampOutputIds = {
+    iso: "timestampIso",
+    utc: "timestampUtc",
+    local: "timestampLocal",
+    relative: "timestampRelative",
+    seconds: "timestampSeconds",
+    milliseconds: "timestampMilliseconds"
+};
+function runTimestampConversion() {
+    try {
+        const timestamp = parseTimestampInput(
+            document.getElementById("timestampInput").value,
+            document.getElementById("timestampInputMode").value
+        );
+        const result = getTimestampFormats(timestamp);
+        Object.entries(timestampOutputIds).forEach(([key, id]) => {
+            document.getElementById(id).value = result[key];
+        });
+        setStatus(document.getElementById("timestampStatus"), "Timestamp converted.");
+    } catch (error) {
+        Object.values(timestampOutputIds).forEach(id => {
+            document.getElementById(id).value = "";
+        });
+        setStatus(document.getElementById("timestampStatus"), error.message, true);
+    }
+}
+document.getElementById("convertTimestampBtn").addEventListener("click", runTimestampConversion);
+document.getElementById("useCurrentTimeBtn").addEventListener("click", () => {
+    document.getElementById("timestampInputMode").value = "seconds";
+    document.getElementById("timestampInput").value = String(Math.floor(Date.now() / 1000));
+    runTimestampConversion();
+});
+
+let utilityQrCanvas = null;
+let utilityQrSvg = "";
+const utilityQrContainer = document.getElementById("utilityQRCode");
+const qrDownloadPng = document.getElementById("downloadUtilityQR");
+const qrDownloadSvg = document.getElementById("downloadUtilityQRSvg");
+const qrSettings = [
+    "qrPreset",
+    "qrInput",
+    "qrWifiSsid",
+    "qrWifiPassword",
+    "qrWifiSecurity",
+    "qrWifiHidden",
+    "qrVcardName",
+    "qrVcardPhone",
+    "qrVcardEmail",
+    "qrVcardOrganization",
+    "qrSize",
+    "qrErrorCorrection",
+    "qrDarkColor",
+    "qrLightColor"
+].map(id => document.getElementById(id));
+
+function clearUtilityQr() {
+    utilityQrCanvas = null;
+    utilityQrSvg = "";
+    utilityQrContainer.replaceChildren();
+    qrDownloadPng.classList.add("hidden");
+    qrDownloadSvg.classList.add("hidden");
+}
+
+function updateQrPresetFields() {
+    const preset = document.getElementById("qrPreset").value;
+    document.getElementById("qrTextFields").classList.toggle("hidden", preset !== "text");
+    document.getElementById("qrWifiFields").classList.toggle("hidden", preset !== "wifi");
+    document.getElementById("qrVcardFields").classList.toggle("hidden", preset !== "vcard");
+    const passwordLabel = document.querySelector('label[for="qrWifiPassword"]');
+    const passwordInput = document.getElementById("qrWifiPassword");
+    const openNetwork = document.getElementById("qrWifiSecurity").value === "nopass";
+    passwordInput.disabled = openNetwork;
+    passwordInput.required = !openNetwork;
+    passwordLabel.classList.toggle("hidden", openNetwork);
+    passwordInput.classList.toggle("hidden", openNetwork);
+}
+
+function getUtilityQrPayload() {
+    return buildQrPayload({
+        type: document.getElementById("qrPreset").value,
+        text: document.getElementById("qrInput").value,
+        wifiSsid: document.getElementById("qrWifiSsid").value,
+        wifiPassword: document.getElementById("qrWifiPassword").value,
+        wifiSecurity: document.getElementById("qrWifiSecurity").value,
+        wifiHidden: document.getElementById("qrWifiHidden").checked,
+        vcardName: document.getElementById("qrVcardName").value,
+        vcardPhone: document.getElementById("qrVcardPhone").value,
+        vcardEmail: document.getElementById("qrVcardEmail").value,
+        vcardOrganization: document.getElementById("qrVcardOrganization").value
+    });
+}
+
+function drawQrMatrix(canvas, matrix, size, dark, light) {
+    const context = canvas.getContext("2d");
+    if (!context) {
+        throw new Error("Canvas QR previews are unavailable in this browser.");
+    }
+    const quietZone = 4;
+    const viewSize = matrix.length + quietZone * 2;
+    canvas.width = size;
+    canvas.height = size;
+    context.fillStyle = light;
+    context.fillRect(0, 0, size, size);
+    context.fillStyle = dark;
+    matrix.forEach((row, rowIndex) => {
+        row.forEach((isDark, columnIndex) => {
+            if (isDark) {
+                const left = Math.floor(((columnIndex + quietZone) / viewSize) * size);
+                const top = Math.floor(((rowIndex + quietZone) / viewSize) * size);
+                const right = Math.ceil(((columnIndex + quietZone + 1) / viewSize) * size);
+                const bottom = Math.ceil(((rowIndex + quietZone + 1) / viewSize) * size);
+                context.fillRect(left, top, right - left, bottom - top);
+            }
+        });
+    });
+}
+
+function invalidateUtilityQr() {
+    if (utilityQrCanvas || utilityQrSvg) {
+        clearUtilityQr();
+        setStatus(document.getElementById("qrStatus"), "QR settings changed. Create a new code to download it.");
+    }
+}
+
+document.getElementById("qrPreset").addEventListener("change", () => {
+    updateQrPresetFields();
+    invalidateUtilityQr();
+});
+document.getElementById("qrWifiSecurity").addEventListener("change", () => {
+    updateQrPresetFields();
+    invalidateUtilityQr();
+});
+qrSettings.forEach(control => {
+    control.addEventListener("input", invalidateUtilityQr);
+    control.addEventListener("change", invalidateUtilityQr);
+});
+updateQrPresetFields();
+
+document.getElementById("createQRBtn").addEventListener("click", () => {
+    clearUtilityQr();
+    try {
+        const payload = getUtilityQrPayload();
+        const size = Number(document.getElementById("qrSize").value);
+        const dark = document.getElementById("qrDarkColor").value;
+        const light = document.getElementById("qrLightColor").value;
+        createQrSvg([[true]], { size, dark, light });
+        const correction = QRCode.CorrectLevel[document.getElementById("qrErrorCorrection").value];
+        const qr = new QRCode(utilityQrContainer, {
+            text: payload,
+            width: size,
+            height: size,
+            colorDark: dark,
+            colorLight: light,
+            correctLevel: correction
+        });
+        const matrixSize = qr._oQRCode.getModuleCount();
+        const matrix = Array.from({ length: matrixSize }, (_, row) =>
+            Array.from({ length: matrixSize }, (_, column) => qr._oQRCode.isDark(row, column))
+        );
+        utilityQrSvg = createQrSvg(matrix, { size, dark, light });
+        utilityQrCanvas = document.createElement("canvas");
+        utilityQrCanvas.className = "utilityQrPreview";
+        utilityQrCanvas.setAttribute("role", "img");
+        utilityQrCanvas.setAttribute("aria-label", "Generated QR code preview");
+        drawQrMatrix(utilityQrCanvas, matrix, size, dark, light);
+        utilityQrContainer.replaceChildren(utilityQrCanvas);
+        qrDownloadPng.classList.remove("hidden");
+        qrDownloadSvg.classList.remove("hidden");
+        setStatus(document.getElementById("qrStatus"), "QR code created locally. Test it with a scanner before sharing.");
+    } catch (error) {
+        clearUtilityQr();
+        setStatus(document.getElementById("qrStatus"), error.message, true);
+    }
+});
+
+qrDownloadPng.addEventListener("click", () => {
+    if (!utilityQrCanvas) {
+        setStatus(document.getElementById("qrStatus"), "Create a QR code first.", true);
+        return;
+    }
+    try {
+        utilityQrCanvas.toBlob(blob => {
+            if (!blob) {
+                setStatus(document.getElementById("qrStatus"), "Could not create the PNG download.", true);
+                return;
+            }
+            try {
+                downloadBlob(blob, "tinyweb-qr.png");
+                setStatus(document.getElementById("qrStatus"), "PNG QR code downloaded.");
+            } catch (error) {
+                setStatus(document.getElementById("qrStatus"), error.message, true);
+            }
+        }, "image/png");
+    } catch (error) {
+        setStatus(document.getElementById("qrStatus"), error.message, true);
+    }
+});
+qrDownloadSvg.addEventListener("click", () => {
+    if (!utilityQrSvg) {
+        setStatus(document.getElementById("qrStatus"), "Create a QR code first.", true);
+        return;
+    }
+    try {
+        downloadBlob(new Blob([utilityQrSvg], { type: "image/svg+xml;charset=utf-8" }), "tinyweb-qr.svg");
+        setStatus(document.getElementById("qrStatus"), "SVG QR code downloaded.");
+    } catch (error) {
+        setStatus(document.getElementById("qrStatus"), error.message, true);
+    }
 });
 
 async function loadPublicShare(token) {

@@ -305,15 +305,138 @@
 
                         <div class="toolCard localToolCard" data-tool-id="qr-code">
                             <div class="cardTopline"><span>QR CODE</span><span class="cardStep">02</span></div>
-                            <h3 class="cardTitle">Make it scan-ready.</h3>
-                            <label class="srOnly" for="qrInput">Text or URL for QR code</label>
-                            <textarea id="qrInput" class="localToolInput" rows="3" placeholder="Enter text or a URL..."></textarea>
+                            <h3 class="cardTitle">Make it scan-ready, your way.</h3>
+                            <label for="qrPreset">QR content</label>
+                            <select id="qrPreset" class="localToolInput">
+                                <option value="text">Text or URL</option>
+                                <option value="wifi">Wi-Fi network</option>
+                                <option value="vcard">Contact card</option>
+                            </select>
+                            <div id="qrTextFields" class="qrPresetFields">
+                                <label class="srOnly" for="qrInput">Text or URL for QR code</label>
+                                <textarea id="qrInput" class="localToolInput" rows="3" placeholder="Enter text or a URL..."></textarea>
+                            </div>
+                            <div id="qrWifiFields" class="qrPresetFields hidden">
+                                <label for="qrWifiSsid">Network name</label>
+                                <input id="qrWifiSsid" class="localToolInput" type="text" maxlength="128" autocomplete="off">
+                                <label for="qrWifiSecurity">Security</label>
+                                <select id="qrWifiSecurity" class="localToolInput">
+                                    <option value="WPA">WPA / WPA2</option>
+                                    <option value="WEP">WEP</option>
+                                    <option value="nopass">Open network</option>
+                                </select>
+                                <label for="qrWifiPassword">Network password</label>
+                                <input id="qrWifiPassword" class="localToolInput" type="password" maxlength="128" autocomplete="new-password">
+                                <label class="csvHeaderOption">
+                                    <input id="qrWifiHidden" type="checkbox">
+                                    <span>Hidden network</span>
+                                </label>
+                            </div>
+                            <div id="qrVcardFields" class="qrPresetFields hidden">
+                                <label for="qrVcardName">Contact name</label>
+                                <input id="qrVcardName" class="localToolInput" type="text" maxlength="128" autocomplete="name">
+                                <label for="qrVcardPhone">Phone</label>
+                                <input id="qrVcardPhone" class="localToolInput" type="tel" maxlength="64" autocomplete="tel">
+                                <label for="qrVcardEmail">Email</label>
+                                <input id="qrVcardEmail" class="localToolInput" type="email" maxlength="254" autocomplete="email">
+                                <label for="qrVcardOrganization">Organization</label>
+                                <input id="qrVcardOrganization" class="localToolInput" type="text" maxlength="128" autocomplete="organization">
+                            </div>
+                            <div class="qrOptions">
+                                <label for="qrSize">Image size
+                                    <select id="qrSize" class="localToolInput">
+                                        <option value="256">256 px</option>
+                                        <option value="512" selected>512 px</option>
+                                        <option value="1024">1024 px</option>
+                                    </select>
+                                </label>
+                                <label for="qrErrorCorrection">Error correction
+                                    <select id="qrErrorCorrection" class="localToolInput">
+                                        <option value="L">Low (7%)</option>
+                                        <option value="M" selected>Medium (15%)</option>
+                                        <option value="Q">Quartile (25%)</option>
+                                        <option value="H">High (30%)</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="qrOptions">
+                                <label for="qrDarkColor">Foreground
+                                    <input id="qrDarkColor" class="colorInput" type="color" value="#000000">
+                                </label>
+                                <label for="qrLightColor">Background
+                                    <input id="qrLightColor" class="colorInput" type="color" value="#ffffff">
+                                </label>
+                            </div>
                             <button id="createQRBtn" class="actionButton" type="button">Create QR code <span aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><path d="M14 14h2v2h-2zm4 0h2v2h-2zm-4 4h2v2h-2zm4 0h2v2h-2z"></path></svg></span></button>
                             <div class="qrOutput">
                                 <div id="utilityQRCode" class="qrCode"></div>
-                                <button id="downloadUtilityQR" class="secondaryButton hidden" type="button">Download QR</button>
+                                <div class="buttonRow localToolActions">
+                                    <button id="downloadUtilityQR" class="secondaryButton hidden" type="button">Download PNG</button>
+                                    <button id="downloadUtilityQRSvg" class="secondaryButton hidden" type="button">Download SVG</button>
+                                </div>
                             </div>
                             <p id="qrStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="password-generator">
+                            <div class="cardTopline"><span>PASSWORD GENERATOR</span><span class="cardStep">11</span></div>
+                            <h3 class="cardTitle">Create something hard to guess.</h3>
+                            <p class="helpText">Randomness comes from your browser's Web Crypto API. Generated values stay on this device.</p>
+                            <label for="passwordMode">Generation mode</label>
+                            <select id="passwordMode" class="localToolInput">
+                                <option value="password">Random password</option>
+                                <option value="passphrase">Memorable passphrase</option>
+                            </select>
+                            <div id="passwordOptions" class="localToolGroup">
+                                <label for="passwordLength">Length: <output id="passwordLengthValue">20</output></label>
+                                <input id="passwordLength" class="rangeInput" type="range" min="8" max="128" value="20">
+                                <label class="csvHeaderOption"><input id="passwordLowercase" type="checkbox" checked><span>Lowercase letters</span></label>
+                                <label class="csvHeaderOption"><input id="passwordUppercase" type="checkbox" checked><span>Uppercase letters</span></label>
+                                <label class="csvHeaderOption"><input id="passwordNumbers" type="checkbox" checked><span>Numbers</span></label>
+                                <label class="csvHeaderOption"><input id="passwordSymbols" type="checkbox" checked><span>Symbols</span></label>
+                            </div>
+                            <div id="passphraseOptions" class="localToolGroup hidden">
+                                <label for="passphraseWordCount">Word count</label>
+                                <select id="passphraseWordCount" class="localToolInput">
+                                    <option value="3">3 words</option>
+                                    <option value="4" selected>4 words</option>
+                                    <option value="5">5 words</option>
+                                    <option value="6">6 words</option>
+                                    <option value="7">7 words</option>
+                                    <option value="8">8 words</option>
+                                </select>
+                                <label for="passphraseSeparator">Word separator</label>
+                                <select id="passphraseSeparator" class="localToolInput">
+                                    <option value="-">Hyphen</option>
+                                    <option value=" ">Space</option>
+                                    <option value=".">Period</option>
+                                </select>
+                                <label class="csvHeaderOption"><input id="passphraseCapitalize" type="checkbox"><span>Capitalize words</span></label>
+                            </div>
+                            <button id="generatePasswordBtn" class="actionButton" type="button">Generate</button>
+                            <label for="passwordOutput">Generated value</label>
+                            <input id="passwordOutput" class="localToolOutput" type="text" readonly autocomplete="off" spellcheck="false">
+                            <button id="copyPasswordOutput" class="secondaryButton" type="button">Copy</button>
+                            <p id="passwordStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="file-hash-checker">
+                            <div class="cardTopline"><span>FILE HASH CHECKER</span><span class="cardStep">12</span></div>
+                            <h3 class="cardTitle">Check that a file is unchanged.</h3>
+                            <p class="helpText">SHA-256 is calculated locally in 4 MB chunks. Files up to 2 GB are supported; no file upload is performed.</p>
+                            <label for="hashFileInput">Choose a file</label>
+                            <input id="hashFileInput" type="file">
+                            <label for="expectedHash">Expected SHA-256 (optional)</label>
+                            <input id="expectedHash" class="localToolInput" type="text" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Paste a 64-character hexadecimal digest">
+                            <button id="calculateHashBtn" class="actionButton" type="button">Calculate SHA-256</button>
+                            <progress id="hashProgress" class="hidden" max="100" value="0"></progress>
+                            <label for="hashOutput">SHA-256 digest</label>
+                            <input id="hashOutput" class="localToolOutput" type="text" readonly autocomplete="off" spellcheck="false">
+                            <div class="buttonRow localToolActions">
+                                <button id="copyHashOutput" class="secondaryButton" type="button">Copy digest</button>
+                                <button id="resetHashTool" class="secondaryButton" type="button">Reset</button>
+                            </div>
+                            <p id="hashStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
 
                         <div class="toolCard localToolCard" data-tool-id="json-formatter">
@@ -501,6 +624,101 @@
                             </div>
                             <p id="colorContrast" class="colorContrast" aria-live="polite"></p>
                             <p id="colorStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="unit-converter">
+                            <div class="cardTopline"><span>UNIT CONVERTER</span><span class="cardStep">13</span></div>
+                            <h3 class="cardTitle">Make the numbers make sense.</h3>
+                            <p class="helpText">Convert common measurements instantly, without sending values anywhere.</p>
+                            <label for="unitCategory">Category</label>
+                            <select id="unitCategory" class="localToolInput">
+                                <option value="length">Length</option>
+                                <option value="mass">Mass</option>
+                                <option value="temperature">Temperature</option>
+                                <option value="area">Area</option>
+                                <option value="volume">Volume</option>
+                                <option value="speed">Speed</option>
+                                <option value="data">Digital data</option>
+                                <option value="time">Time</option>
+                            </select>
+                            <div class="unitControls">
+                                <label for="unitFromValue">Value
+                                    <input id="unitFromValue" class="localToolInput" type="number" step="any" value="1">
+                                </label>
+                                <label for="unitFrom">From
+                                    <select id="unitFrom" class="localToolInput"></select>
+                                </label>
+                                <button id="swapUnitsBtn" class="secondaryButton" type="button" aria-label="Swap units">Swap</button>
+                                <label for="unitTo">To
+                                    <select id="unitTo" class="localToolInput"></select>
+                                </label>
+                                <label for="unitToValue">Result
+                                    <input id="unitToValue" class="localToolInput" type="number" step="any">
+                                </label>
+                            </div>
+                            <p id="unitStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="url-encoder">
+                            <div class="cardTopline"><span>URL ENCODE / DECODE</span><span class="cardStep">14</span></div>
+                            <h3 class="cardTitle">Inspect and encode URL text.</h3>
+                            <p class="helpText">Choose component mode for individual values or full-URL mode to preserve URL delimiters.</p>
+                            <label for="urlToolMode">Encoding mode</label>
+                            <select id="urlToolMode" class="localToolInput">
+                                <option value="component">URL component</option>
+                                <option value="url">Full URL</option>
+                            </select>
+                            <label for="urlToolInput">Text or URL</label>
+                            <textarea id="urlToolInput" class="localToolInput" rows="4" spellcheck="false" placeholder="Enter text or a URL..."></textarea>
+                            <div class="buttonRow localToolActions">
+                                <button id="encodeUrlBtn" class="actionButton" type="button">Encode</button>
+                                <button id="decodeUrlBtn" class="secondaryButton" type="button">Decode</button>
+                                <button id="inspectUrlBtn" class="secondaryButton" type="button">Inspect query</button>
+                            </div>
+                            <label for="urlToolOutput">Result</label>
+                            <textarea id="urlToolOutput" class="localToolOutput" rows="3" readonly spellcheck="false"></textarea>
+                            <button id="copyUrlOutput" class="secondaryButton" type="button">Copy result</button>
+                            <div id="urlQueryPreview" class="urlQueryPreview" aria-live="polite"></div>
+                            <p id="urlToolStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="timestamp-converter">
+                            <div class="cardTopline"><span>TIMESTAMP CONVERTER</span><span class="cardStep">15</span></div>
+                            <h3 class="cardTitle">See epoch time as a real date.</h3>
+                            <p class="helpText">Convert Unix seconds, milliseconds, or an ISO date to UTC, local time, and relative time.</p>
+                            <label for="timestampInputMode">Input format</label>
+                            <select id="timestampInputMode" class="localToolInput">
+                                <option value="seconds">Epoch seconds</option>
+                                <option value="milliseconds">Epoch milliseconds</option>
+                                <option value="iso">ISO date or time</option>
+                            </select>
+                            <label for="timestampInput">Timestamp or date</label>
+                            <input id="timestampInput" class="localToolInput" type="text" inputmode="text" autocomplete="off" placeholder="For example: 1700000000">
+                            <div class="buttonRow localToolActions">
+                                <button id="convertTimestampBtn" class="actionButton" type="button">Convert timestamp</button>
+                                <button id="useCurrentTimeBtn" class="secondaryButton" type="button">Use now</button>
+                            </div>
+                            <div class="timestampResults">
+                                <label for="timestampIso">ISO 8601
+                                    <input id="timestampIso" class="localToolOutput" type="text" readonly>
+                                </label>
+                                <label for="timestampUtc">UTC
+                                    <input id="timestampUtc" class="localToolOutput" type="text" readonly>
+                                </label>
+                                <label for="timestampLocal">Local time
+                                    <input id="timestampLocal" class="localToolOutput" type="text" readonly>
+                                </label>
+                                <label for="timestampRelative">Relative
+                                    <input id="timestampRelative" class="localToolOutput" type="text" readonly>
+                                </label>
+                                <label for="timestampSeconds">Epoch seconds
+                                    <input id="timestampSeconds" class="localToolOutput" type="text" readonly>
+                                </label>
+                                <label for="timestampMilliseconds">Epoch milliseconds
+                                    <input id="timestampMilliseconds" class="localToolOutput" type="text" readonly>
+                                </label>
+                            </div>
+                            <p id="timestampStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
                         </div>
 
                         <div class="toolCard localToolCard pdfToolCard" data-tool-id="pdf-merge">

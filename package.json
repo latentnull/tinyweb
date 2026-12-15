@@ -19,6 +19,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@noble/hashes": "^1.8.0",
     "@prisma/client": "^6.19.3",
     "@vercel/blob": "^2.9.0",
     "dotenv": "^17.4.2",

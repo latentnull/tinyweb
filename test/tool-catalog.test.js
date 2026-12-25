@@ -32,6 +32,13 @@ test("tool catalog filters by keyword and category", () => {
 });
 
 test("tool categories follow catalog order and include All", () => {
-    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Images", "Design", "Security", "Documents", "Utilities"]);
+    assert.deepEqual(getToolCategories(), ["All", "Links", "Sharing", "Developer", "Images", "Design", "Security", "Documents", "Utilities", "Text", "Files", "Media", "Career", "Business", "Social"]);
     assert.ok(toolCatalog.every(tool => tool.id && tool.name && tool.route && tool.processingLabel));
+});
+
+test("text tools are searchable and run locally", () => {
+    assert.deepEqual(filterToolCatalog("", "Text").map(tool => tool.id), ["text-counter", "text-cleaner", "replace", "diff", "tags"]);
+    assert.equal(filterToolCatalog("word count")[0].route, "#counterInput");
+    assert.equal(filterToolCatalog("duplicates", "Text")[0].route, "#cleanerInput");
+    assert.ok(filterToolCatalog("", "Text").every(tool => tool.processing === "local"));
 });

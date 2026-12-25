@@ -1,4 +1,5 @@
 import { upload } from "@vercel/blob/client";
+import { mountTools } from "./moreTools.js";
 import {
     bindFileDropZone,
     copyText,
@@ -14,6 +15,7 @@ import {
     toolCatalog
 } from "./toolCatalog.js";
 import { formatJson } from "./jsonFormatter.js";
+import { cleanText, countText, WORDS_PER_MINUTE } from "./textTools.js";
 import { csvToJson, jsonToCsv, parseCsv } from "./csvConverter.js";
 import {
     MAX_IMAGE_BATCH_BYTES,
@@ -317,7 +319,7 @@ function initializeScrollReveals() {
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
 
     targets.forEach((element, index) => {
         element.classList.add("reveal");
@@ -441,7 +443,10 @@ toolCatalogResults.addEventListener("click", event => {
     }
 
     const tool = toolCatalog.find(item => item.id === button.dataset.toolId);
-    const target = tool && document.querySelector(tool.route);
+    let target = tool && document.querySelector(tool.route);
+    if (target?.closest(".hidden:not(.toolPanel), [hidden]")) {
+        target = target.closest(".toolCard")?.querySelector("select");
+    }
     const panel = target && target.closest(".toolPanel");
     const tab = panel && toolTabs.find(item => item.dataset.panel === panel.id);
     if (!target || !tab) {
@@ -460,8 +465,9 @@ toolCatalogResults.addEventListener("click", event => {
 function openShareTools() {
     const shareTab = document.getElementById("shareTab");
     activateToolTab(shareTab);
-    document.getElementById("tools").scrollIntoView({ block: "start" });
-    shareTab.focus({ preventScroll: true });
+    const picker = document.getElementById("fileInput");
+    picker.focus({ preventScroll: true });
+    picker.scrollIntoView({ block: "center" });
 }
 
 function setAccountMenuOpen(isOpen) {
@@ -718,6 +724,7 @@ document.getElementById("shortenBtn").addEventListener("click", async () => {
         return;
     }
 
+    const originalLabel = [...button.childNodes];
     button.disabled = true;
     button.textContent = "Generating...";
     try {
@@ -739,15 +746,29 @@ document.getElementById("shortenBtn").addEventListener("click", async () => {
 
         const qrContainer = document.getElementById("qrcode");
         qrContainer.replaceChildren();
-        new QRCode(qrContainer, { text: shortUrl, width: 180, height: 180 });
+        const download = document.getElementById("downloadQR");
+        try {
+            new QRCode(qrContainer, { text: shortUrl, width: 180, height: 180 });
+            download.hidden = false;
+        } catch {
+            qrContainer.textContent = "QR preview unavailable. You can still use your link.";
+            download.hidden = true;
+        }
 
-        document.getElementById("copyBtn").onclick = async () => {
-            await navigator.clipboard.writeText(shortUrl);
+        const copy = document.getElementById("copyBtn");
+        copy.textContent = "Copy";
+        copy.onclick = async () => {
+            try {
+                await copyText(shortUrl);
+                copy.textContent = "Copied";
+            } catch {
+                copy.textContent = "Copy failed";
+            }
         };
         document.getElementById("openBtn").onclick = () => {
             window.open(shortUrl, "_blank", "noopener,noreferrer");
         };
-        document.getElementById("downloadQR").onclick = () => {
+        download.onclick = () => {
             downloadQrImage(qrContainer, "tinyweb-qr.png");
         };
 
@@ -756,7 +777,7 @@ document.getElementById("shortenBtn").addEventListener("click", async () => {
         alert(err.message);
     } finally {
         button.disabled = false;
-        button.textContent = "shorten";
+        button.replaceChildren(...originalLabel);
     }
 });
 
@@ -1001,6 +1022,85 @@ async function loadShares() {
         container.appendChild(message);
     }
 }
+
+function bindLiveTextTool(name, render) {
+    const input = document.getElementById(name + "Input");
+    const status = document.getElementById(name + "Status");
+    const copy = document.getElementById(name + "Copy");
+    const download = document.getElementById(name + "Download");
+    const options = input.closest(".toolCard").querySelectorAll("select, input[type=checkbox]");
+    let result = "";
+    let timer;
+
+    function update() {
+        clearTimeout(timer);
+        result = render(input.value);
+        copy.disabled = download.disabled = !result;
+        setStatus(status, input.value && !result ? "No text remains with these settings." : "");
+    }
+
+    input.addEventListener("input", () => {
+        if (input.value.length < 5000) return update();
+        clearTimeout(timer);
+        copy.disabled = download.disabled = true;
+        setStatus(status, "Updating…");
+        timer = setTimeout(update, 150);
+    });
+    options.forEach(option => option.addEventListener("change", update));
+    copy.addEventListener("click", async () => {
+        const snapshot = result;
+        try {
+            await copyText(snapshot);
+            if (snapshot === result) setStatus(status, "Copied to clipboard.");
+        } catch (error) {
+            setStatus(status, error.message, true);
+        }
+    });
+    download.addEventListener("click", () => {
+        try {
+            downloadBlob(new Blob([result], { type: "text/plain;charset=utf-8" }), "tinyweb-" + name + ".txt");
+            setStatus(status, "Download started.");
+        } catch (error) {
+            setStatus(status, error.message, true);
+        }
+    });
+    document.getElementById(name + "Reset").addEventListener("click", () => {
+        resetTextTool({ inputs: [input] });
+        options.forEach(option => {
+            if (option.type === "checkbox") option.checked = option.defaultChecked;
+            else option.selectedIndex = 0;
+        });
+        update();
+        input.focus();
+    });
+    update();
+}
+
+document.getElementById("readingSpeed").textContent = WORDS_PER_MINUTE;
+bindLiveTextTool("counter", text => {
+    const { words, characters, sentences, readingTime } = countText(text);
+    document.getElementById("countWords").textContent = words;
+    document.getElementById("countCharacters").textContent = characters;
+    document.getElementById("countSentences").textContent = sentences;
+    document.getElementById("countTime").textContent = readingTime;
+    return text ? [
+        "Words: " + words, "Characters: " + characters,
+        "Sentences: " + sentences, "Reading time: " + readingTime
+    ].join("\n") : "";
+});
+
+bindLiveTextTool("cleaner", text => {
+    const cleaned = cleanText(text, {
+        trim: document.getElementById("trimLines").checked,
+        normalize: document.getElementById("normalizeSpaces").checked,
+        removeEmpty: document.getElementById("removeEmpty").checked,
+        deduplicate: document.getElementById("deduplicateLines").checked,
+        letterCase: document.getElementById("letterCase").value,
+        order: document.getElementById("lineOrder").value
+    });
+    document.getElementById("cleanerOutput").value = cleaned;
+    return cleaned;
+});
 
 document.getElementById("encodeBase64Btn").addEventListener("click", () => {
     const input = document.getElementById("base64Input").value;
@@ -2659,6 +2759,9 @@ document.getElementById("createQRBtn").addEventListener("click", () => {
     clearUtilityQr();
     try {
         const payload = getUtilityQrPayload();
+        if (typeof QRCode === "undefined") {
+            throw new Error("The QR library could not load. Check your connection and reload the page.");
+        }
         const size = Number(document.getElementById("qrSize").value);
         const dark = document.getElementById("qrDarkColor").value;
         const light = document.getElementById("qrLightColor").value;
@@ -2757,6 +2860,7 @@ async function loadPublicShare(token) {
     }
 }
 
+mountTools(document.querySelector(".utilityCards"));
 initializeCustomCursor();
 initializeScrollReveals();
 renderRecentLinks();

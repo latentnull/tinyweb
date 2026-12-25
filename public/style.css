@@ -871,7 +871,7 @@ summary:focus-visible {
 .toolCategoryButton[aria-pressed="true"] {
     border-color: var(--ink);
     background: var(--ink);
-    color: white;
+    color: var(--paper);
 }
 
 .toolCatalogResults {
@@ -1753,6 +1753,161 @@ summary:focus-visible {
 
 .localToolStatus {
     margin: 0;
+}
+
+.extraCard {
+    align-self: start;
+}
+
+.extraCard .cardTopline, .extraCard .cardTitle { margin-bottom: 4px; }
+.extraBody, .extraField, .extraGroup {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+.extraField, .extraCheck {
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink);
+}
+.extraCheck { display: flex; align-items: center; }
+.extraBody label input:not([type="file"]), .extraBody label select,
+.extraBody label textarea, .extraBody label input[type="file"] {
+    min-width: 0;
+    margin: 0;
+    padding: 9px;
+    min-height: 42px;
+}
+.extraBody label input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--blue); }
+.extraBody label input[type="color"] { padding: 3px; cursor: pointer; }
+.extraRow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    align-items: end;
+    gap: 10px;
+}
+.extraGroup, .extraPreview {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--blue-pale);
+    overflow-wrap: anywhere;
+    font-size: 12px;
+}
+.extraPreview:empty { display: none; }
+.archiveList { max-height: 380px; overflow: auto; }
+.extraBody button[aria-busy="true"] { cursor: progress; }
+.extraBody canvas, .extraBody video { width: 100%; border-radius: 12px; max-height: 340px; object-fit: contain; }
+.extraBody .secondaryButton { justify-self: start; }
+.extraBody button:disabled { opacity: .6; cursor: not-allowed; }
+.extraCard .statusMessage { overflow-wrap: anywhere; }
+.extraCard .buttonRow { margin-top: auto; }
+.diffView { white-space: pre-wrap; max-height: 330px; overflow: auto; font-family: monospace; }
+.diffView .added { background: #d8f6e7; color: #064e39; }
+.diffView .removed { background: #ffe0e2; color: #851e33; }
+.designPreview { min-height: 150px; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--cream); }
+.shadowSample { width: 44%; height: 68px; background: var(--paper); border-radius: 14px; }
+.designPreview .shadowSample { display: grid; place-items: center; font-size: 12px; }
+.extraBody .extraRow .secondaryButton { min-height: 42px; }
+
+.documentSheet {
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #dde4f1;
+    color: #16223a;
+    background: white;
+    font: 13px/1.55 Arial, sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.documentSheet h2, .documentSheet h3 { font-family: inherit; letter-spacing: normal; line-height: 1.25; margin: 0 0 8px; }
+.documentSheet h2 { color: #205ac8; font-size: 24px; }
+.documentSheet h3 { margin-top: 18px; font-size: 16px; break-after: avoid; }
+.documentSheet p { margin: 5px 0; }
+.documentSheet.classic { font-family: Georgia, serif; }
+.documentSheet.classic h2 { color: #111; text-align: center; border-bottom: 2px solid; }
+.billRow { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 7px 0; border-bottom: 1px solid #dde4f1; break-inside: avoid; }
+.billTotal { font-size: 17px; font-weight: bold; }
+#printSheet { display: none; }
+@media print {
+    body:has(#printSheet) > :not(#printSheet), body:has(#printSheet)::before { display: none !important; }
+    body:has(#printSheet) { background: white !important; overflow: visible; }
+    #printSheet { display: block; padding: 0; font-size: 11pt; border: none; }
+}
+
+.textCounts,
+.textOptions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.textCounts div {
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--blue-pale);
+}
+
+.textCounts dt,
+.textHint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.textCounts dd {
+    margin: 4px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.textOptions label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.textOptions label:has(select) {
+    display: grid;
+    min-width: 0;
+}
+
+@media (max-width: 385px) {
+    .textOptions {
+        grid-template-columns: 1fr;
+    }
+
+    .textCounts div {
+        padding: 9px;
+    }
+
+    .textCounts dt {
+        font-size: 10px;
+    }
+}
+
+.toolCard .textOptions input[type="checkbox"] {
+    width: 17px;
+    min-height: 17px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--blue);
+}
+
+.toolCard .textOptions select {
+    margin: 0;
+    min-height: 42px;
+    padding: 8px;
+}
+
+.localToolActions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .localToolGroup,

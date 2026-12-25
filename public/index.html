@@ -278,7 +278,7 @@
                         <div>
                             <p class="eyebrow">03 / QUICK UTILITIES</p>
                             <h3>Little helpers.<br><span>Right when you need them.</span></h3>
-                            <p>Encode a snippet or make a QR code. These run right here in your browser.</p>
+                            <p>Work with text, documents, images and media right here in your browser.</p>
                         </div>
                         <div class="panelBadge"><span class="badgePulse"></span> stays in your browser</div>
                     </div>
@@ -376,6 +376,63 @@
                                 </div>
                             </div>
                             <p id="qrStatus" class="statusMessage localToolStatus" aria-live="polite"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="text-counter">
+                            <div class="cardTopline"><span>TEXT COUNTER</span><span class="cardStep">16</span></div>
+                            <h3 class="cardTitle">Count your words.</h3>
+                            <label for="counterInput">Text to count</label>
+                            <textarea id="counterInput" class="localToolInput" rows="9" placeholder="Type or paste text for a live count…" spellcheck="false"></textarea>
+                            <dl class="textCounts" aria-live="polite" aria-atomic="true">
+                                <div><dt>Words</dt><dd id="countWords">0</dd></div>
+                                <div><dt>Characters</dt><dd id="countCharacters">0</dd></div>
+                                <div><dt>Sentences</dt><dd id="countSentences">0</dd></div>
+                                <div><dt>Reading time</dt><dd id="countTime">0 sec</dd></div>
+                            </dl>
+                            <p class="textHint">Includes spaces and line breaks. Reading time assumes <span id="readingSpeed"></span> words per minute.</p>
+                            <div class="buttonRow localToolActions">
+                                <button id="counterCopy" type="button" disabled>Copy counts</button>
+                                <button id="counterDownload" type="button" disabled>Download</button>
+                                <button id="counterReset" type="button">Reset</button>
+                            </div>
+                            <p id="counterStatus" class="statusMessage localToolStatus" role="status"></p>
+                        </div>
+
+                        <div class="toolCard localToolCard" data-tool-id="text-cleaner">
+                            <div class="cardTopline"><span>TEXT CLEANER</span><span class="cardStep">17</span></div>
+                            <h3 class="cardTitle">Tidy up your text.</h3>
+                            <label for="cleanerInput">Original text</label>
+                            <textarea id="cleanerInput" class="localToolInput" rows="4" placeholder="Paste a list or paragraph…" spellcheck="false"></textarea>
+                            <div class="textOptions">
+                                <label><input type="checkbox" id="trimLines" checked>Trim each line</label>
+                                <label><input type="checkbox" id="normalizeSpaces" checked>Collapse spaces and tabs</label>
+                                <label><input type="checkbox" id="removeEmpty">Remove blank lines</label>
+                                <label><input type="checkbox" id="deduplicateLines">Remove duplicate lines</label>
+                            </div>
+                            <div class="textOptions">
+                                <label>Case
+                                    <select id="letterCase" class="localToolInput">
+                                        <option value="keep">As written</option>
+                                        <option value="lower">lowercase</option>
+                                        <option value="upper">UPPERCASE</option>
+                                    </select>
+                                </label>
+                                <label>Line order
+                                    <select id="lineOrder" class="localToolInput">
+                                        <option value="keep">Original</option>
+                                        <option value="ascending">A to Z</option>
+                                        <option value="descending">Z to A</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label for="cleanerOutput">Cleaned text</label>
+                            <textarea id="cleanerOutput" class="localToolOutput" rows="4" readonly placeholder="Your preview updates as you type…" spellcheck="false"></textarea>
+                            <div class="buttonRow localToolActions">
+                                <button id="cleanerCopy" type="button" disabled>Copy text</button>
+                                <button id="cleanerDownload" type="button" disabled>Download</button>
+                                <button id="cleanerReset" type="button">Reset</button>
+                            </div>
+                            <p id="cleanerStatus" class="statusMessage localToolStatus" role="status"></p>
                         </div>
 
                         <div class="toolCard localToolCard" data-tool-id="password-generator">
@@ -779,7 +836,7 @@
                         <span class="featureNumber">03</span>
                         <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5m-2-12-4 14"></path></svg></span>
                         <h3>Handy things, close by.</h3>
-                        <p>Encode or decode Base64 and make a downloadable QR code without leaving the page.</p>
+                        <p>Compare text, design a gradient or trim audio without uploading your work.</p>
                     </article>
                 </div>
             </section>
@@ -843,7 +900,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="app.js"></script>
 </body>
 

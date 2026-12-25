@@ -178,8 +178,51 @@ const toolCatalog = [
         processing: "local",
         processingLabel: "Runs in your browser",
         route: "#timestampInput"
+    },
+    {
+        id: "text-counter",
+        name: "Text Counter",
+        category: "Text",
+        keywords: ["word count", "character count", "sentences", "reading time"],
+        description: "Count words, characters and sentences and estimate reading time.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#counterInput"
+    },
+    {
+        id: "text-cleaner",
+        name: "Text Cleaner",
+        category: "Text",
+        keywords: ["trim", "normalize", "deduplicate", "duplicates", "uppercase", "lowercase"],
+        description: "Clean up whitespace, change case and sort or deduplicate lines.",
+        processing: "local",
+        processingLabel: "Runs in your browser",
+        route: "#cleanerInput"
     }
 ];
+
+const extraTools = [
+    ["replace", "Find and Replace", "Text", "Search plain text or use a regular expression.", "find substitute regex", "replaceText"],
+    ["diff", "Diff Checker", "Text", "Compare lines and highlight additions and removals.", "compare difference", "diffBefore"],
+    ["tags", "Hashtag Organizer", "Text", "Clean, sort and count unique hashtags.", "social tags duplicates", "tagsText"],
+    ["gradient", "CSS Gradient Generator", "Design", "Mix color stops in linear or radial gradients.", "background angle", "gradientType"],
+    ["shadow", "Box Shadow Generator", "Design", "Stack shadows and copy the CSS.", "css blur layer", "shadowX"],
+    ["zip", "ZIP Create / Extract", "Files", "Pack files or inspect and extract a ZIP archive.", "compress unzip archive", "zipFiles"],
+    ["audio", "Audio Trimmer", "Media", "Select a clip, listen and export WAV audio.", "music cut waveform", "audioFile"],
+    ["resume", "Resume / CV Builder", "Career", "Prepare a printable resume with a live preview.", "curriculum vitae job", "resumeName"],
+    ["invoice", "Quote / Invoice Generator", "Business", "Price line items, apply discounts and calculate tax.", "estimate billing receipt", "invoiceType"],
+    ["post", "Social Post Checker", "Social", "Check post length, hashtags and mentions.", "bluesky threads character limit", "postText"],
+    ["video", "Video Frame Capture", "Media", "Seek through video and export a full-size PNG.", "screenshot snapshot", "videoFile"],
+    ["markup", "HTML / XML Formatter", "Developer", "Check and format markup in your browser.", "validate beautify", "markupText"],
+    ["code", "SQL / CSS Formatter", "Developer", "Format queries and style sheets.", "database stylesheet beautify", "codeText"],
+    ["regex", "Regex Tester", "Developer", "Inspect regular expression matches and capture groups.", "pattern regexp", "regexPattern"],
+    ["uuid", "UUID Generator", "Developer", "Create random version 4 UUIDs.", "guid identifier", "uuidCount"],
+    ["jwt", "JWT Decoder", "Developer", "Inspect a token header and payload without verification.", "json web token claims", "jwtText"]
+].map(([id, name, category, description, keywords, input]) => ({
+    id, name, category, description, keywords: keywords.split(" "),
+    processing: "local", processingLabel: "Runs in your browser", route: "#" + input
+}));
+toolCatalog.push(...extraTools);
 
 function getToolCategories(tools = toolCatalog) {
     return ["All", ...new Set(tools.map(tool => tool.category))];
@@ -209,6 +252,7 @@ function filterToolCatalog(query = "", category = "All", tools = toolCatalog) {
 }
 
 module.exports = {
+    extraTools,
     filterToolCatalog,
     getToolCategories,
     toolCatalog

@@ -5,6 +5,7 @@ node_modules/
 /src/generated/prisma
 public/app.js
 public/pdf.worker.mjs
+public/tool.worker.js
 
 node_modules/
 .env

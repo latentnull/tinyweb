@@ -39,6 +39,30 @@ test("shortener rejects unsupported expiry values without writing", async () => 
     assert.equal(response.body.message, "Expiry must be 1, 7, or 30 days");
 });
 
+test("shortener reserves the health check path regardless of case", async () => {
+    const response = createResponse();
+    await shortenUrl({ body: { url: "https://example.com", customCode: "Health" } }, response);
+    assert.equal(response.statusCode, 409);
+    assert.match(response.body.message, /reserved/);
+});
+
+test("public short codes do not grant permission to delete links", async t => {
+    const urls = require("../src/prisma").url;
+    const originalDelete = urls.delete;
+    const remove = t.mock.fn(async () => ({}));
+    urls.delete = remove;
+    t.after(() => { urls.delete = originalDelete; });
+    const app = require("../src/app");
+    const server = app.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await require("node:events").once(server, "listening");
+    const response = await fetch("http://127.0.0.1:" + server.address().port + "/delete/example", {
+        method: "DELETE"
+    });
+    assert.equal(response.status, 404);
+    assert.equal(remove.mock.callCount(), 0);
+});
+
 test("shortener retries generated aliases after a concurrent uniqueness conflict", async () => {
     const response = createResponse();
     let attempts = 0;

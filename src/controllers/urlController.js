@@ -6,11 +6,15 @@ const {
     findByShortCode,
     incrementClicks,
     getUrlStats,
-    deleteShortUrl,
 } = require("../services/urlService");
 
 const EXPIRY_DAYS = [1, 7, 30];
 const MAX_CODE_ATTEMPTS = 5;
+
+// Express matches the health endpoint before the short-code route.
+function isReservedCode(code) {
+    return code.toLowerCase() === "health";
+}
 
 // POST /shorten
 const shortenUrl = async (req, res) => {
@@ -44,6 +48,9 @@ const shortenUrl = async (req, res) => {
                 });
             }
 
+            if (isReservedCode(customCode)) {
+                return res.status(409).json({ message: "This alias is reserved. Choose another alias." });
+            }
             const existing = await findByShortCode(customCode);
             if (existing) {
                 return res.status(409).json({
@@ -67,7 +74,7 @@ const shortenUrl = async (req, res) => {
         let newUrl;
         for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
             const shortCode = hasCustomCode ? customCode : generateCode();
-            if (!hasCustomCode && await findByShortCode(shortCode)) {
+            if (!hasCustomCode && (isReservedCode(shortCode) || await findByShortCode(shortCode))) {
                 continue;
             }
 
@@ -127,8 +134,7 @@ const redirectUrl = async (req, res) => {
             });
         }
 
-        // 👇 STEP 7 GOES HERE
-        if (url.expiresAt && new Date() > new Date(url.expiresAt)) {
+        if (url.expiresAt && new Date() >= new Date(url.expiresAt)) {
             return res.status(410).json({
                 success: false,
                 message: "This short link has expired.",
@@ -171,27 +177,8 @@ const getStats = async (req, res) => {
     }
 };
 
-const deleteUrl = async (req, res) => {
-    try {
-        const { shortCode } = req.params;
-
-        await deleteShortUrl(shortCode);
-
-        return res.json({
-            message: "URL deleted successfully",
-        });
-
-    } catch (err) {
-        console.error(err);
-
-        return res.status(404).json({
-            message: "URL not found",
-        });
-    }
-};
 module.exports = {
     shortenUrl,
     redirectUrl,
     getStats,
-    deleteUrl,
 };

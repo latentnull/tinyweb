@@ -39,18 +39,9 @@ const getUrlStats = async (shortCode) => {
     });
 };
 
-const deleteShortUrl = async (shortCode) => {
-    return await prisma.url.delete({
-        where: {
-            shortCode,
-        },
-    });
-};
-
 module.exports = {
     createShortUrl,
     findByShortCode,
     incrementClicks,
     getUrlStats,
-    deleteShortUrl,
 };

@@ -5,9 +5,8 @@ import { createRing } from "./ringArt.js";
 const byId = (id) => document.getElementById(id);
 const narrow = matchMedia("(max-width: 860px) and (orientation: portrait)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const twoDigits = (n) => String(n).padStart(2, "0");
 
-export function buildModel(categories, select, renderScene) {
+export function buildModel(categories, select, renderScene, showFinder) {
     const home = byId("home"),
         stage = byId("experience"),
         orbit = byId("orbit");
@@ -25,9 +24,8 @@ export function buildModel(categories, select, renderScene) {
     let current = -1,
         step = 1,
         position = 0,
-        pointer = null,
         hover = -1;
-    let paused = reduced.matches,
+    let paused = false,
         visible = false,
         frame = 0,
         target = null;
@@ -72,14 +70,11 @@ export function buildModel(categories, select, renderScene) {
         return (Math.round((Math.atan2(x, -y) * last) / (2 * Math.PI)) + last) % last;
     }
     orbit.onpointermove = (e) => {
-        pointer = point(e);
-        const i = sector(pointer);
+        const i = sector(point(e));
         if (hover !== i && document.activeElement !== control) highlight(i);
         orbit.classList.toggle("overArc", i >= 0);
-        repaint();
     };
     orbit.onpointerleave = () => {
-        pointer = null;
         highlight(document.activeElement === control ? selected : -1);
     };
     orbit.onclick = (e) => {
@@ -95,7 +90,8 @@ export function buildModel(categories, select, renderScene) {
         if (!visible || frame) return;
         frame = requestAnimationFrame(() => {
             frame = 0;
-            if (visible) art.paint(clock.phase, position, current, hover, pointer);
+            if (visible)
+                art.paint(clock.phase, position, current, document.activeElement === control ? selected : -1);
         });
     }
     const cycle = animate(clock, {
@@ -107,12 +103,13 @@ export function buildModel(categories, select, renderScene) {
         onUpdate: repaint,
     });
     function syncMotion() {
+        cycle.speed = reduced.matches ? 0.25 : 1;
         if (paused || !visible || document.hidden || document.querySelector("dialog[open]")) cycle.pause();
         else cycle.play();
-        stage.classList.toggle("still", paused);
+        stage.classList.toggle("still", paused || reduced.matches);
         motion.replaceChildren(glyph(paused ? Play : Pause));
         motion.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
-        byId("motionLabel").textContent = paused ? "Motion off" : "Motion on";
+        motion.title = motion.getAttribute("aria-label");
         repaint();
     }
     motion.onclick = () => {
@@ -120,7 +117,6 @@ export function buildModel(categories, select, renderScene) {
         syncMotion();
     };
     reduced.onchange = () => {
-        paused = reduced.matches;
         syncMotion();
     };
     document.addEventListener("visibilitychange", syncMotion);
@@ -128,6 +124,7 @@ export function buildModel(categories, select, renderScene) {
 
     function changeScene(index, immediate = false) {
         const prev = current;
+        showFinder(index === 0);
         current = index;
         const category = categories[index - 1];
         if (
@@ -141,22 +138,15 @@ export function buildModel(categories, select, renderScene) {
         byId("dropBox").inert = Boolean(index);
         scene.hidden = !index;
         stage.style.setProperty("--scene", category?.color || "#b5d4d1");
-        byId("sceneNumber").textContent = twoDigits(index) + " / " + twoDigits(last);
         selected = Math.max(0, index - 1);
         if (document.activeElement === control) chooseSector(selected);
         else highlight(-1);
-        byId("previousScene").disabled = index === 0;
-        byId("nextScene").disabled = index === last;
-        const explore = byId("explore");
-        explore.querySelector("span").textContent =
-            index === last ? "Back to start" : index ? "Next category" : "Scroll to explore";
-        explore.classList.toggle("return", index === last);
         sceneAnimation?.cancel();
         if (index) {
             renderScene(category.name, index);
             scene.scrollTop = 0;
             announce.textContent = category.name + ", category " + index + " of " + last;
-            if (!paused && !immediate) {
+            if (!paused && !reduced.matches && !immediate) {
                 sceneAnimation = animate(scene, {
                     opacity: [0, 1],
                     translateY: [prev < index ? 22 : -22, 0],
@@ -177,23 +167,20 @@ export function buildModel(categories, select, renderScene) {
         const progress = Math.max(0, Math.min(last, window.scrollY / step));
         const index = Math.round(progress);
         if (current !== index) changeScene(index, immediate);
-        position = paused ? index : progress;
+        position = paused || reduced.matches ? index : progress;
         if (target !== null && Math.abs(progress - target) < 0.01) target = null;
         repaint();
     }
     function jump(index, immediate = false) {
         const next = Math.max(0, Math.min(last, index));
-        // Keep full native scrolling. Buttons and keys jump to an exact stop.
-        const instant = immediate || paused || Math.abs(current - next) > 1;
+        // Keep full native scrolling. Keys jump to an exact stop.
+        const instant = immediate || paused || reduced.matches || Math.abs(current - next) > 1;
         target = instant ? null : next;
         window.scrollTo({ top: step * next, behavior: instant ? "instant" : "smooth" });
         if (instant) followScroll(immediate);
     }
     const next = () => jump((target ?? current) + 1);
     const previous = () => jump((target ?? current) - 1);
-    byId("previousScene").onclick = previous;
-    byId("nextScene").onclick = next;
-    byId("explore").onclick = () => (current === last ? jump(0) : next());
     window.addEventListener("scroll", () => followScroll(), { passive: true });
     for (const event of ["touchstart", "wheel", "pointerdown"])
         window.addEventListener(
@@ -211,7 +198,8 @@ export function buildModel(categories, select, renderScene) {
             event.ctrlKey ||
             event.altKey ||
             document.querySelector("dialog[open]") ||
-            event.target.closest("input,textarea,select,[contenteditable],.siteHeader")
+            event.target.closest("input,textarea,select,[contenteditable],.siteHeader") ||
+            (event.target.closest("#picker") && event.key !== "Home" && event.key !== "End")
         )
             return;
         const action = {
@@ -252,6 +240,7 @@ export function buildModel(categories, select, renderScene) {
         followScroll(true);
     }).observe(stage);
     return {
+        finder: () => jump(0, true),
         current: () => Math.max(0, current),
         show(index, restore) {
             visible = true;
@@ -263,7 +252,6 @@ export function buildModel(categories, select, renderScene) {
         },
         hide() {
             visible = false;
-            pointer = null;
             highlight(-1);
             syncMotion();
         },

@@ -385,12 +385,11 @@ async function checkScenes(p, width) {
     }
     await p.keyboard.press("Home");
     await go(0);
-    if (width < 500) await p.tap("#explore");
-    else await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowDown");
     await go(1);
     await p.keyboard.press("PageDown");
     await go(2);
-    await p.click("#previousScene");
+    await p.keyboard.press("ArrowUp");
     await go(1);
     await p.locator("#sceneList a").first().click();
     await p.locator("#urlInput").waitFor();
@@ -398,8 +397,23 @@ async function checkScenes(p, width) {
     await go(1);
     await p.keyboard.press("End");
     await go(count);
-    await p.click("#explore");
+    await p.keyboard.press("Home");
     await go(0);
+}
+
+async function checkRetainedSelection(p, name, type) {
+    const picker = p.locator("#picker");
+    const info = await p.textContent("#pickerName");
+    assert.ok(info.includes(name) && info.toLowerCase().includes(type));
+    const labels = await p.locator("#suggestions button").allTextContents();
+    await p.evaluate(() => window.scrollTo(0, innerHeight * 2));
+    await p.locator("#scene").waitFor();
+    assert.equal(await picker.isVisible(), false);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await picker.waitFor();
+    assert.equal(await p.textContent("#pickerName"), info);
+    assert.deepEqual(await p.locator("#suggestions button").allTextContents(), labels);
+    assert.equal(await p.textContent("#pickFile strong"), "Change file");
 }
 
 async function checkFinder(p) {
@@ -413,9 +427,11 @@ async function checkFinder(p) {
         mimeType: "application/octet-stream",
         buffer: Buffer.from("abc"),
     });
+    await checkRetainedSelection(p, "opaque.unknown", "application/octet-stream");
     assert.equal(await p.textContent("#pickerTitle"), "No matching tools");
     assert.equal(await p.locator("#suggestions > button").count(), 0);
     await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => document.activeElement.id), "pickFile");
     await p.evaluate(() => {
         const data = new DataTransfer();
         const file = new File(['{"answer":42}'], "answer.JSON");
@@ -431,9 +447,16 @@ async function checkFinder(p) {
             .querySelector("#dropBox")
             .dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true }));
     });
-    await p.locator("#picker[open]").waitFor();
+    await p.locator("#picker").waitFor();
+    assert.equal(await p.locator("dialog[open]").count(), 0);
+    assert.equal(await p.evaluate(() => document.activeElement.id), "pickerTitle");
+    await checkRetainedSelection(p, "answer.JSON", "json");
+    await p.focus("#pickerTitle");
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowDown");
+    assert.match(await p.evaluate(() => document.activeElement.textContent), /Convert CSV and JSON/);
     assert.equal(await p.evaluate(() => window.fileReads), 0);
-    await p.locator("#suggestions button").filter({ hasText: "Convert CSV and JSON" }).click();
+    await p.keyboard.press("Enter");
     await p.locator("#csvInput").waitFor();
     assert.equal(await p.inputValue("#csvDirection"), "json-csv");
     assert.equal(await p.inputValue("#csvInput"), '{"answer":42}');
@@ -442,7 +465,8 @@ async function checkFinder(p) {
 }
 
 async function checkDashboard(p, width) {
-    const motion = p.locator("#motion");
+    const motion = p.locator(".siteHeader #motion");
+    assert.equal(await p.locator("#explore,#sceneNumber,#nextScene,#previousScene").count(), 0);
     async function isMoving() {
         return p.locator("#rings").evaluate(async (canvas) => {
             await new Promise(requestAnimationFrame);
@@ -451,18 +475,23 @@ async function checkDashboard(p, width) {
             return start !== canvas.toDataURL();
         });
     }
-    assert.equal(await isMoving(), width === 1366);
-    assert.equal(
-        await motion.getAttribute("aria-label"),
-        width === 1366 ? "Pause animation" : "Play animation",
-    );
-    await motion.click();
-    assert.equal(
-        await motion.getAttribute("aria-label"),
-        width === 1366 ? "Play animation" : "Pause animation",
-    );
-    assert.equal(await isMoving(), width !== 1366);
-    await motion.click();
+    assert.equal(await isMoving(), true);
+    assert.equal(await motion.getAttribute("aria-label"), "Pause animation");
+    await motion.focus();
+    await p.keyboard.press("Space");
+    assert.equal(await motion.getAttribute("aria-label"), "Play animation");
+    assert.equal(await isMoving(), false);
+    const frame = () => p.locator("#rings").evaluate((canvas) => canvas.toDataURL());
+    const still = await frame();
+    const bounds = await p.locator("#orbit").boundingBox();
+    for (const fraction of [0.1, 0.29, 0.72, 0.9]) {
+        await p.mouse.move(bounds.x + bounds.width * fraction, bounds.y + bounds.height * 0.5);
+        await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        assert.ok(still === (await frame()), "Pointer changed the paused ring");
+    }
+    await p.reload();
+    assert.equal(await motion.getAttribute("aria-label"), "Pause animation");
+    assert.equal(await isMoving(), true);
     if (width < 500) await p.click("#mobileSearch");
     else await p.keyboard.press("/");
     assert.equal(await p.evaluate(() => document.activeElement.id), "toolSearch");
@@ -478,8 +507,8 @@ async function checkDashboard(p, width) {
     await p.click("#detailHeading .star");
     await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
     const choose = p.waitForEvent("filechooser");
-    if (width < 500) await p.tap("#pickFile");
-    else await p.click("#pickFile");
+    if (width < 500) await p.tap(".dropAction");
+    else await p.click(".dropAction");
     await (
         await choose
     ).setFiles({
@@ -487,9 +516,19 @@ async function checkDashboard(p, width) {
         mimeType: "image/png",
         buffer: Buffer.from("example"),
     });
+    await checkRetainedSelection(p, "sample.png", "image/png");
     assert.equal(await p.locator("#suggestions > button").count(), 3);
-    await p.click(".generalActions summary");
-    await p.locator("#picker button.mini").filter({ hasText: "Share a file" }).click();
+    assert.equal(await p.locator(".generalActions button").count(), 3);
+    await p.waitForFunction(() => {
+        const ring = document.querySelector("#orbit").getBoundingClientRect();
+        const menu = document.querySelector("#picker").getBoundingClientRect();
+        return (
+            menu.right <= innerWidth && (innerWidth < 500 ? ring.bottom <= menu.top : ring.right <= menu.left)
+        );
+    });
+    const share = p.locator("#picker button.mini").filter({ hasText: "Share a file" });
+    if (width < 500) await share.tap();
+    else await share.click();
     assert.match(await p.textContent("#fileStatus"), /sample\.png/);
     await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
 }

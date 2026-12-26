@@ -15,14 +15,6 @@ function arc(ctx, r, start, end, stroke, width) {
     ctx.stroke();
 }
 
-function halo(ctx, x, y, r, color) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-    glow.addColorStop(0, color);
-    glow.addColorStop(1, color.slice(0, 7) + "00");
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-
 function point(ctx, x, y, r, color) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
@@ -121,7 +113,7 @@ export function createRing(canvas, colors) {
             surface.setTransform(pixels / 1000, 0, 0, pixels / 1000, pixels / 2, pixels / 2);
         dial(layer);
     }
-    function paint(phase, progress, index, hover, pointer) {
+    function paint(phase, progress, index, keyboardSector) {
         ctx.clearRect(-500, -500, 1000, 1000);
         ctx.drawImage(base, -500, -500, 1000, 1000);
         const rotation = phase + progress * step;
@@ -140,12 +132,11 @@ export function createRing(canvas, colors) {
             point(ctx, endX, endY, 4.8, color);
         }
         if (index) contours(ctx, index - 1, phase + progress * 0.55, colors[index - 1]);
-        const active = hover < 0 ? index - 1 : hover;
+        const active = keyboardSector < 0 ? index - 1 : keyboardSector;
         if (active >= 0) {
             const a = active * step - Math.PI / 2;
             arc(ctx, 454, a - step * 0.43, a + step * 0.43, colors[active], 3);
         }
-        if (pointer) halo(ctx, pointer.x, pointer.y, 115, (colors[active] || "#ddddf0") + "28");
     }
     return { resize, paint };
 }

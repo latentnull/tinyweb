@@ -599,14 +599,6 @@ body:has(dialog[open]) {
 #modelTools .processing {
     font-size: 9px;
 }
-#pickerName {
-    overflow-wrap: anywhere;
-    margin-bottom: 14px;
-    color: var(--muted);
-}
-#suggestions .mini {
-    min-height: 46px;
-}
 #shortcuts p {
     display: flex;
     justify-content: space-between;

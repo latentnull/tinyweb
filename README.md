@@ -4,9 +4,9 @@ A Vercel-ready collection of small web tools built with Express, Prisma, Postgre
 
 ## Finding tools
 
-Scroll on the homepage or use ↑ and ↓ to move through the categories. Home returns to the file finder and End jumps to the last category. Tap the ring to open a category, or focus the ring, move with ← and →, then press Enter or Space. Escape closes the dialog. Use the pause control to stop motion. The animation starts paused when reduced motion is enabled.
+Scroll on the homepage or use ↑ and ↓ to move through the categories. Home returns to the file finder and End jumps to the last category. Tap the ring to open a category, or focus the ring, move with ← and →, then press Enter or Space. Escape closes the dialog. Use the pause icon at the right edge of the header to stop motion. Motion starts on after each page load. Reduced motion slows the ring and skips scene transitions.
 
-Drop a file anywhere on the finder or select **Drop a file here**. Suggestions use only the filename, browser-reported type and size. No contents are read to make suggestions. Choosing a tool opens the file there. Text imports support UTF-8 files up to 1 MB. General actions such as creating a ZIP, hashing or sharing are listed separately. Sharing still requires an explicit upload.
+Drop a file anywhere on the finder or select **Drop a file**. Available tools appear beside the ring or below it on narrow screens. The file and suggestions stay in memory while you scroll or visit tools in this tab. A reload clears the selection. Select **Change file** to replace the file or press Escape to clear it. Suggestions use only the filename, browser-reported type and size. No contents are read to make suggestions. Choosing a tool opens the file there. Text imports support UTF-8 files up to 1 MB. General actions such as creating a ZIP, hashing or sharing are listed separately. Sharing still requires an explicit upload.
 
 Use the header search or press `/` to find a tool. Use ↑ and ↓ to move through matches and Enter to open one. **All tools** lists direct tool and category links along with Recent and Favorites. Favorites and the last 12 distinct tool IDs stay in this browser. Clear history on the Recent page to forget those visits.
 

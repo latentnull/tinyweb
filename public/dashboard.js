@@ -23,8 +23,6 @@ import {
     Search,
     UserRound,
     Keyboard,
-    ArrowDown,
-    ArrowUp,
     Share2,
     ChevronRight,
     QrCode,
@@ -57,8 +55,6 @@ const icons = {
     user: UserRound,
     keyboard: Keyboard,
     arrowUpRight: ArrowUpRight,
-    up: ArrowUp,
-    down: ArrowDown,
     Links: Link2,
     Sharing: Share2,
     Developer: CodeXml,
@@ -477,39 +473,84 @@ function setupNavigation() {
     });
 }
 
+function setFilePrompt(selected) {
+    const pick = byId("pickFile");
+    pick.querySelector("strong").textContent = selected ? "Change file" : "Drop a file";
+    pick.setAttribute("aria-label", selected ? "Change file" : "Drop a file here or choose a file");
+}
+
 function setupDrop() {
     const input = byId("homeFile");
-    const dialog = byId("picker");
+    const panel = byId("picker");
     const actions = byId("suggestions");
     const note = byId("pickerNote");
+    // Retain the File and its action handlers in this tab while browsing categories.
+    let selectedFile = null;
+    function showFinder(atStart) {
+        const visible = atStart && selectedFile !== null;
+        if (!visible && panel.contains(document.activeElement))
+            byId("experience").focus({ preventScroll: true });
+        panel.hidden = !visible;
+        byId("experience").classList.toggle("matching", visible);
+    }
     byId("pickFile").onclick = () => input.click();
     input.onchange = () => {
         if (input.files[0]) choose(input.files[0]);
         input.value = "";
     };
     bindFileDropZone(byId("experience"), (files) => choose(files[0]));
-    dialog.onclose = () => {
-        // A second drop may already have reopened the picker before the close event fires.
-        if (!dialog.open) actions.replaceChildren();
+    function dismiss() {
+        selectedFile = null;
+        showFinder(true);
+        setFilePrompt(false);
+        actions.replaceChildren();
+        byId("pickerName").textContent = "";
+        note.textContent = "";
+        byId("pickFile").focus({ preventScroll: true });
+    }
+    byId("clearFile").onclick = dismiss;
+    document.addEventListener("keydown", (event) => {
+        if (
+            event.key === "Escape" &&
+            !panel.hidden &&
+            !document.querySelector("dialog[open]") &&
+            !event.target.closest(".siteHeader")
+        )
+            dismiss();
+    });
+    panel.onkeydown = (event) => {
+        if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+        event.preventDefault();
+        const buttons = [...panel.querySelectorAll("button")];
+        const index = buttons.indexOf(event.target);
+        const next =
+            index < 0
+                ? event.key === "ArrowDown"
+                    ? 1
+                    : buttons.length - 1
+                : index + (event.key === "ArrowDown" ? 1 : -1);
+        buttons[(next + buttons.length) % buttons.length]?.focus();
     };
 
     function choose(file) {
+        selectedFile = file;
         const maxShare = (byId("accountBar").hidden ? 25 : 100) * 1024 * 1024;
         const { matches, general, note: reason, format } = matchFile(file, maxShare);
-        byId("pickerName").textContent = file.name + " · " + formatFileSize(file.size);
-        byId("pickerTitle").textContent = matches.length ? "Choose a tool" : "No matching tools";
-        note.textContent =
-            reason ||
-            (matches.length
-                ? "Matched by file type. Choose a tool to open the file."
-                : "No tool matches this file format.");
+        const type = file.type || (format ? format.toUpperCase() : "Unknown type");
+        byId("pickerName").textContent = [file.name, type, formatFileSize(file.size)].join(" · ");
+        byId("pickerTitle").textContent = matches.length ? "Tools for your file" : "No matching tools";
+        note.textContent = reason || (matches.length ? "" : "No tool matches this file format.");
         actions.replaceChildren(...matches.map((id) => option(id, true)));
         if (general.length) {
-            const more = node("details", "generalActions", node("summary", "", "General file actions"));
+            const more = node("div", "generalActions", node("h3", "", "General file actions"));
             more.append(...general.map((id) => option(id, false)));
             actions.append(more);
         }
-        dialog.showModal();
+        experience.finder();
+        setFilePrompt(true);
+        showFinder(true);
+        panel.scrollTop = 0;
+        byId("pickerTitle").focus({ preventScroll: true });
 
         function option(id, specific) {
             const tool = tools.get(id);
@@ -533,7 +574,13 @@ function setupDrop() {
                     } else {
                         // Only an explicit tool choice authorizes reading the file.
                         const text = await file.text();
-                        if (!dialog.open || !button.isConnected) return;
+                        if (
+                            selectedFile !== file ||
+                            panel.hidden ||
+                            byId("home").hidden ||
+                            !button.isConnected
+                        )
+                            return;
                         if (workerTools.has(id) && text.length > 100000) {
                             note.textContent =
                                 tool.name +
@@ -557,13 +604,14 @@ function setupDrop() {
             return button;
         }
     }
+    return showFinder;
 }
 
 export function initializeDashboard() {
     buildNavigation();
     history.scrollRestoration = "manual";
     setupNavigation();
-    setupDrop();
+    const showFinder = setupDrop();
     experience = buildModel(
         categories.map((name) => ({
             name,
@@ -585,6 +633,7 @@ export function initializeDashboard() {
             byId("modelDialog").scrollTop = 0;
         },
         renderScene,
+        showFinder,
     );
     navigate(location.hash, false, true);
 }

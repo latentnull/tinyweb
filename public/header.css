@@ -366,3 +366,54 @@ body.landing .headerPopup .badge {
         height: 50px;
     }
 }
+
+#motion {
+    display: none;
+}
+body.landing #motion {
+    display: inline-grid;
+    color: #bac7dc;
+    width: 30px;
+    height: 34px;
+    margin-left: -8px;
+}
+#motion svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+body.landing #motion:hover {
+    background: #ffffff12;
+    color: white;
+}
+@media (max-width: 860px) {
+    body.landing #motion {
+        margin: 0;
+    }
+}
+@media (max-width: 425px) {
+    body.landing .siteHeader {
+        gap: 3px;
+        padding-inline: 9px;
+    }
+}
+@media (max-width: 354px) {
+    body.landing .siteHeader .brand {
+        gap: 0;
+    }
+    body.landing .siteHeader .brandName {
+        font-size: 14px;
+    }
+    body.landing #mobileSearch {
+        width: 32px;
+    }
+    body.landing .siteHeader {
+        gap: 1px;
+    }
+}
+
+@media (max-width: 650px) {
+    body.landing .siteHeader:has(.searching) #motion {
+        display: none;
+    }
+}

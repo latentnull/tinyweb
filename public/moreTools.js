@@ -1,3 +1,4 @@
+import { mountWorkbench } from "./workbench.js";
 import { extraTools } from "./toolCatalog.js";
 import { copyText, downloadBlob } from "./localToolSupport.js";
 import { textAndDev } from "./textAndDev.js";
@@ -67,7 +68,7 @@ function setup(card, tool) {
         const input = element(Array.isArray(type) ? "select" : type === "textarea" ? "textarea" : "input");
         if (key) input.id = tool.id + key;
         if (Array.isArray(type)) {
-            type.forEach(option => input.add(new Option(option, option)));
+            type.forEach((option) => input.add(new Option(option, option)));
         } else if (type === "textarea") {
             input.rows = 4;
             input.spellcheck = false;
@@ -111,22 +112,51 @@ function setup(card, tool) {
     function live(render) {
         function update() {
             message();
-            try { render(); }
-            catch (error) { message(error.message, true); }
+            try {
+                render();
+            } catch (error) {
+                message(error.message, true);
+            }
         }
         body.addEventListener("input", update);
         update();
         return update;
     }
-    tools[tool.id]({ body, field, block, button, hint, output, message, live, cleanup, element,
-        active: () => active });
-    button("Reset", () => {
+    const ui = {
+        body,
+        field,
+        block,
+        button,
+        hint,
+        output,
+        message,
+        live,
+        cleanup,
+        element,
+        active: () => active,
+    };
+    if (tool.fields) mountWorkbench(ui, tool);
+    else tools[tool.id](ui);
+    function dispose() {
         active = false;
-        cleanup.forEach(dispose => dispose());
+        for (const release of cleanup.splice(0)) release();
+    }
+    if (tool.fields) card.disposeWorkbench = dispose;
+    button("Reset", () => {
+        dispose();
         body.remove();
         status.remove();
         actions.remove();
         setup(card, tool);
         card.querySelector(tool.route).focus();
     });
+}
+
+export function ensureTool(tool) {
+    if (!tool.fields || document.getElementById(tool.route.slice(1))) return;
+    const card = element("section", "toolCard localToolCard extraCard");
+    card.dataset.toolId = tool.id;
+    card.hidden = true;
+    document.querySelector(".utilityCards").append(card);
+    setup(card, tool);
 }

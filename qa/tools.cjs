@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const app = require("../src/app");
-const { toolCatalog, extraTools } = require("../public/toolCatalog");
+const { toolCatalog, extraTools, getToolCategories } = require("../public/toolCatalog");
 
 test("local utility cards", async (t) => {
     const server = app.listen(0, "127.0.0.1");
@@ -17,7 +17,8 @@ test("local utility cards", async (t) => {
         await t.test(width + "px", async (t) => {
             const p = await browser.newPage({
                 viewport: { width, height: 850 },
-                reducedMotion: "reduce",
+                reducedMotion: width === 1366 ? "no-preference" : "reduce",
+                hasTouch: width < 500,
             });
             t.after(() => p.close());
             const errors = [];
@@ -35,12 +36,25 @@ test("local utility cards", async (t) => {
             p.setDefaultTimeout(8000);
             await p.goto(origin);
             if (width === 390) await p.click("#themeToggle");
-            assert.equal(await p.locator(".toolCatalogItem").count(), toolCatalog.length);
+            await checkModel(p, width);
+            await checkDashboard(p, width);
+            await checkScenes(p, width);
+            await checkFinder(p);
+            await checkHeader(p, width);
             for (const tool of toolCatalog) {
-                await p
-                    .locator('.toolCatalogItem[data-tool-id="' + tool.id + '"]')
-                    .evaluate((el) => el.click());
+                const entry = p.locator('#toolGroups a[data-tool-id="' + tool.id + '"]');
+                if (width < 500) {
+                    await p.tap("#allTools");
+                    await entry.tap();
+                } else {
+                    await p.click("#allTools");
+                    await entry.click();
+                }
+                assert.equal(await p.locator("#toolsMenu").isVisible(), false);
                 assert.equal(await p.evaluate(() => document.activeElement.id), tool.route.slice(1));
+                assert.equal(await p.locator(tool.route).isVisible(), true);
+                const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+                assert.ok(overflow <= 1, tool.id + " overflows by " + overflow);
             }
             await checkForms(p);
             await checkMedia(p);
@@ -53,6 +67,7 @@ test("local utility cards", async (t) => {
                 );
             assert.deepEqual(overflow, []);
             for (const tool of extraTools) {
+                await openTool(p, tool.id);
                 const card = p.locator('.extraCard[data-tool-id="' + tool.id + '"]');
                 await card.getByRole("button", { name: "Reset", exact: true }).click();
                 assert.equal(await p.evaluate(() => document.activeElement.id), tool.route.slice(1));
@@ -73,24 +88,30 @@ async function checkForms(p) {
         assert.match(await p.inputValue("#" + id + "Result"), re);
     };
 
+    await openTool(p, "replace");
     await p.fill("#replaceText", "hello 21");
     await p.fill("#replacePattern", "(\\d+)");
     await p.fill("#replaceWith", "[$1]");
     await p.check("#replaceRegex");
     await run("replace", "Replace all", /\[21\]/);
+    await openTool(p, "diff");
     await p.fill("#diffBefore", "a\nb");
     await p.fill("#diffAfter", "a\nc");
     await run("diff", "Compare lines", /\+ c/);
+    await openTool(p, "tags");
     await p.fill("#tagsText", "#Orange,#blue,orange");
     assert.equal(await p.inputValue("#tagsResult"), "#blue #orange");
+    await openTool(p, "gradient");
     await btn("gradient", "Add color").click();
     await p.selectOption("#gradientType", "Radial");
     assert.match(await p.inputValue("#gradientResult"), /radial/);
+    await openTool(p, "shadow");
     await btn("shadow", "Add layer").click();
     assert.match(await p.inputValue("#shadowResult"), /,/);
     await btn("shadow", "Remove").first().click();
     assert.equal(await p.locator("#shadowX").count(), 1);
 
+    await openTool(p, "resume");
     await p.fill("#resumeName", "Test Name");
     await p.selectOption("#resumeStyle", "Classic");
     assert.equal(await p.textContent(".classic h2"), "Test Name");
@@ -104,6 +125,7 @@ async function checkForms(p) {
     );
     await btn("resume", "Print / PDF").click();
     assert.match(await p.evaluate(() => window.preview), /Test Name/);
+    await openTool(p, "invoice");
     await card("invoice").getByLabel("Unit price").fill("100");
     await p.fill("#invoiceDiscount", "10");
     await p.fill("#invoiceTax", "10");
@@ -114,6 +136,7 @@ async function checkForms(p) {
     await btn("invoice", "Load draft").click();
     assert.match(await p.textContent(".billTotal"), /99.00/);
     await btn("invoice", "Delete draft").click();
+    await openTool(p, "post");
     await p.fill("#postText", "abc #web @test");
     await p.selectOption("#postPlatform", "Custom");
     await p.fill("#postLimit", "3");
@@ -125,21 +148,27 @@ async function checkForms(p) {
         ["code", "SQL", "select * from users", /SELECT/],
         ["code", "CSS", "p{color:red}", /color: red/],
     ]) {
+        await openTool(p, id);
         await p.selectOption("#" + id + "Language", lang);
         await p.fill("#" + id + "Text", sample);
         await run(id, "Check and format", re);
     }
+    await openTool(p, "regex");
     await p.fill("#regexPattern", "(ab)");
     await p.fill("#regexText", "abc");
     await run("regex", "Test pattern", /groups/);
+    await openTool(p, "uuid");
     await run("uuid", "Generate UUIDs", /^[a-f0-9-]{36}$/);
+    await openTool(p, "jwt");
     await p.fill("#jwtText", "e30.eyJ4IjoxfQ.");
     await run("jwt", "Decode token", /payload/);
 
+    await openTool(p, "markup");
     await p.fill("#markupText", "<foo></bar>");
     await btn("markup", "Check and format").click();
     await card("markup").locator(".statusMessage.error").waitFor();
     assert.equal(await p.inputValue("#markupResult"), "");
+    await openTool(p, "regex");
     await p.fill("#regexPattern", "[");
     await btn("regex", "Test pattern").click();
     await card("regex").locator(".statusMessage.error").waitFor();
@@ -152,6 +181,7 @@ async function checkMedia(p) {
         const [d] = await Promise.all([p.waitForEvent("download"), btn(id, label).click()]);
         return readFileSync(await d.path());
     };
+    await openTool(p, "zip");
     await p.setInputFiles("#zipFiles", [
         { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("apple") },
         { name: "b.txt", mimeType: "text/plain", buffer: Buffer.from("berry") },
@@ -178,6 +208,7 @@ async function checkMedia(p) {
         0,
         1,
     );
+    await openTool(p, "audio");
     await p.setInputFiles("#audioFile", {
         name: "test.wav",
         mimeType: "audio/wav",
@@ -189,6 +220,7 @@ async function checkMedia(p) {
     const wav = await download("audio", "Export WAV");
     assert.equal(wav.length - 44, wav.readUInt32LE(24));
 
+    await openTool(p, "video");
     await p.evaluate(async () => {
         const canvas = document.createElement("canvas");
         canvas.width = 320;
@@ -221,4 +253,243 @@ async function checkMedia(p) {
     assert.equal(png.readUInt32BE(20), 180);
 
     assert.ok(Math.abs((await p.locator("video").evaluate((v) => v.currentTime)) - 0.3) < 0.02);
+}
+
+async function openTool(p, id) {
+    const route = toolCatalog.find((tool) => tool.id === id).route;
+    await p.evaluate((route) => {
+        location.hash = route;
+    }, route);
+    await p.locator(route).waitFor({ state: "visible" });
+}
+
+async function checkModel(p, width) {
+    const categories = getToolCategories().slice(1);
+    const dialog = p.locator("#modelDialog");
+    assert.equal(await p.locator("#sidebar, #sceneRail, .modelKey, #dropBox svg").count(), 0);
+    for (const [i, name] of categories.entries()) {
+        const box = await p.locator("#orbit").boundingBox();
+        const a = (2 * Math.PI * i) / categories.length;
+        const x = box.x + box.width * (0.5 + 0.397 * Math.sin(a));
+        const y = box.y + box.height * (0.5 - 0.397 * Math.cos(a));
+        if (width < 500) await p.touchscreen.tap(x, y);
+        else {
+            await p.mouse.move(x, y);
+            assert.ok((await p.textContent("#modelHint")).startsWith(name), name + " did not highlight");
+            await p.mouse.click(x, y);
+        }
+        assert.equal(await dialog.locator(".categoryName").textContent(), name);
+        const tools = toolCatalog.filter((t) => t.category === name);
+        assert.deepEqual(
+            await dialog.locator(".toolCatalogItem").evaluateAll((links) => links.map((link) => link.hash)),
+            tools.map((t) => t.route),
+        );
+        await dialog.locator(".toolCatalogItem").first().click();
+        assert.equal(await p.locator(tools[0].route).isVisible(), true);
+        await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
+    }
+    await p.locator("#ringControl").focus();
+    await p.keyboard.press("ArrowRight");
+    await p.keyboard.press("Enter");
+    assert.equal(await dialog.locator(".categoryName").textContent(), categories[1]);
+    await p.keyboard.press("Escape");
+    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await p.evaluate(() => document.activeElement.id), "ringControl");
+}
+
+async function checkHeader(p, width) {
+    const hash = await p.evaluate(() => location.hash);
+    const button = p.locator("#allTools");
+    const menu = p.locator("#toolsMenu");
+    await button.focus();
+    await p.keyboard.press("Enter");
+    assert.equal(await button.getAttribute("aria-expanded"), "true");
+    assert.equal(await p.evaluate(() => location.hash), hash);
+    assert.equal(await menu.locator(".groupTitle").count(), getToolCategories().length - 1);
+    assert.equal(await menu.locator(".toolOption").count(), toolCatalog.length);
+    assert.ok(
+        await menu.evaluate(
+            (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight,
+        ),
+    );
+    await p.keyboard.press("Escape");
+    assert.equal(await p.evaluate(() => document.activeElement.id), "allTools");
+    await p.keyboard.press("ArrowDown");
+    assert.equal(await p.evaluate(() => document.activeElement.hash), toolCatalog[0].route);
+    await p.keyboard.press("End");
+    const lastRoute = await menu.locator(".toolOption").last().getAttribute("href");
+    assert.equal(await p.evaluate(() => document.activeElement.hash), lastRoute);
+    await p.keyboard.press("Enter");
+    await p.locator(lastRoute).waitFor();
+    assert.equal(await menu.isVisible(), false);
+    await button.focus();
+    await p.keyboard.press("/");
+    assert.equal(await p.evaluate(() => document.activeElement.id), "toolSearch");
+    await p.fill("#toolSearch", "no-result-12345");
+    assert.match(await p.textContent("#searchResults"), /No tools found/);
+    await p.fill("#toolSearch", "json");
+    await p.keyboard.press("ArrowDown");
+    assert.equal(await p.evaluate(() => document.activeElement.hash), "#jsonInput");
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowUp");
+    await p.keyboard.press("Enter");
+    await p.locator("#jsonInput").waitFor();
+    if (width < 500) {
+        await p.tap("#mobileSearch");
+        await p.fill("#toolSearch", "word count");
+        await p.tap('#searchResults a[href="#counterInput"]');
+        await p.locator("#counterInput").waitFor();
+        await p.tap("#mobileSearch");
+        await p.tap("#closeSearch");
+        assert.equal(await p.locator("#toolSearch").isVisible(), false);
+        await p.tap("#allTools");
+        await p.tap('#toolsMenu a[href="#category/images"]');
+        await p.locator("#directory").waitFor();
+        assert.equal(await p.locator("#directory .toolCatalogItem").count(), 3);
+    }
+    await p.click(".siteHeader .brand");
+}
+
+async function checkScenes(p, width) {
+    const categories = getToolCategories().slice(1);
+    const count = categories.length;
+    const step = await p.evaluate((n) => (document.documentElement.scrollHeight - innerHeight) / n, count);
+    const go = async (i) => {
+        await p.waitForFunction(
+            (name) =>
+                name
+                    ? !document.querySelector("#scene").hidden &&
+                      document.querySelector("#sceneTitle").textContent === name
+                    : document.querySelector("#scene").hidden,
+            categories[i - 1] || null,
+        );
+    };
+    await p.mouse.move(10, 200);
+    await p.mouse.wheel(0, step);
+    for (const [i, name] of categories.entries()) {
+        if (i) await p.evaluate((y) => window.scrollTo(0, y), step * (i + 1));
+        await go(i + 1);
+        assert.equal(await p.textContent("#sceneTitle"), name);
+        assert.equal(await p.locator("#experience").evaluate((e) => e.getBoundingClientRect().top), 0);
+        assert.equal(await p.locator("#dropBox").evaluate((e) => e.inert), true);
+        assert.deepEqual(
+            await p.locator("#sceneList a").evaluateAll((links) => links.map((link) => link.hash)),
+            toolCatalog.filter((t) => t.category === name).map((t) => t.route),
+        );
+        assert.ok(
+            await p
+                .locator("#scene")
+                .evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1),
+            name,
+        );
+    }
+    await p.keyboard.press("Home");
+    await go(0);
+    if (width < 500) await p.tap("#explore");
+    else await p.keyboard.press("ArrowDown");
+    await go(1);
+    await p.keyboard.press("PageDown");
+    await go(2);
+    await p.click("#previousScene");
+    await go(1);
+    await p.locator("#sceneList a").first().click();
+    await p.locator("#urlInput").waitFor();
+    await p.goBack();
+    await go(1);
+    await p.keyboard.press("End");
+    await go(count);
+    await p.click("#explore");
+    await go(0);
+}
+
+async function checkFinder(p) {
+    const fileChoice = p.waitForEvent("filechooser");
+    await p.focus("#pickFile");
+    await p.keyboard.press("Enter");
+    await (
+        await fileChoice
+    ).setFiles({
+        name: "opaque.unknown",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from("abc"),
+    });
+    assert.equal(await p.textContent("#pickerTitle"), "No matching tools");
+    assert.equal(await p.locator("#suggestions > button").count(), 0);
+    await p.keyboard.press("Escape");
+    await p.evaluate(() => {
+        const data = new DataTransfer();
+        const file = new File(['{"answer":42}'], "answer.JSON");
+        window.fileReads = 0;
+        for (const method of ["text", "slice", "stream", "arrayBuffer"]) {
+            file[method] = (...args) => {
+                window.fileReads++;
+                return File.prototype[method].apply(file, args);
+            };
+        }
+        data.items.add(file);
+        document
+            .querySelector("#dropBox")
+            .dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true }));
+    });
+    await p.locator("#picker[open]").waitFor();
+    assert.equal(await p.evaluate(() => window.fileReads), 0);
+    await p.locator("#suggestions button").filter({ hasText: "Convert CSV and JSON" }).click();
+    await p.locator("#csvInput").waitFor();
+    assert.equal(await p.inputValue("#csvDirection"), "json-csv");
+    assert.equal(await p.inputValue("#csvInput"), '{"answer":42}');
+    assert.equal(await p.evaluate(() => window.fileReads), 1);
+    await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
+}
+
+async function checkDashboard(p, width) {
+    const motion = p.locator("#motion");
+    async function isMoving() {
+        return p.locator("#rings").evaluate(async (canvas) => {
+            await new Promise(requestAnimationFrame);
+            const start = canvas.toDataURL();
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            return start !== canvas.toDataURL();
+        });
+    }
+    assert.equal(await isMoving(), width === 1366);
+    assert.equal(
+        await motion.getAttribute("aria-label"),
+        width === 1366 ? "Pause animation" : "Play animation",
+    );
+    await motion.click();
+    assert.equal(
+        await motion.getAttribute("aria-label"),
+        width === 1366 ? "Play animation" : "Pause animation",
+    );
+    assert.equal(await isMoving(), width !== 1366);
+    await motion.click();
+    if (width < 500) await p.click("#mobileSearch");
+    else await p.keyboard.press("/");
+    assert.equal(await p.evaluate(() => document.activeElement.id), "toolSearch");
+    await p.fill("#toolSearch", "word count");
+    await p.press("#toolSearch", "Enter");
+    await p.fill("#counterInput", "one two");
+    await p.click("#detailHeading .star");
+    await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
+    await p.click("#allTools");
+    await p.click('#toolsMenu a[href="#favorites"]');
+    await p.click('#directory a[href="#counterInput"]');
+    assert.equal(await p.inputValue("#counterInput"), "one two");
+    await p.click("#detailHeading .star");
+    await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
+    const choose = p.waitForEvent("filechooser");
+    if (width < 500) await p.tap("#pickFile");
+    else await p.click("#pickFile");
+    await (
+        await choose
+    ).setFiles({
+        name: "sample.png",
+        mimeType: "image/png",
+        buffer: Buffer.from("example"),
+    });
+    assert.equal(await p.locator("#suggestions > button").count(), 3);
+    await p.click(".generalActions summary");
+    await p.locator("#picker button.mini").filter({ hasText: "Share a file" }).click();
+    assert.match(await p.textContent("#fileStatus"), /sample\.png/);
+    await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
 }

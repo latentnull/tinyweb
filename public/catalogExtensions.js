@@ -38,4 +38,5 @@ require("./businessWorkbench")(group);
 require("./timeWorkbench")(group);
 require("./pdfWorkbench")(group);
 require("./mediaWorkbench")(group);
+require("./recognitionTools")(group);
 module.exports = { extensions };

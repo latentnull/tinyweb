@@ -12,13 +12,8 @@ body.landing :is(#crumbs, .footer) {
     display: none;
 }
 body.landing .siteHeader {
-    --head-ink: #ebebed;
-    --head-muted: #aaaeb6;
-    --head-line: #353639;
-    --head-surface: #191a1d;
-    --head-hover: #252629;
     --head-gutter: var(--gutter);
-    --head-focus: #aedbd7;
+
     position: fixed;
     inset: 0 0 auto;
     height: 76px;
@@ -372,7 +367,7 @@ body.landing .headerPopup .badge {
 }
 body.landing #motion {
     display: inline-grid;
-    color: #bac7dc;
+    color: var(--head-muted);
     width: 30px;
     height: 34px;
     margin-left: -8px;
@@ -383,8 +378,8 @@ body.landing #motion {
     fill: currentColor;
 }
 body.landing #motion:hover {
-    background: #ffffff12;
-    color: white;
+    background: var(--head-hover);
+    color: var(--head-ink);
 }
 @media (max-width: 860px) {
     body.landing #motion {
@@ -417,24 +412,79 @@ body.landing #motion:hover {
         display: none;
     }
 }
-.headerPopup .categoryFilter {
-    display: block;
+#toolsMenu {
+    width: min(380px, 100vw - 2 * var(--head-gutter));
+    padding: 0 10px 10px;
+    max-height: min(76dvh, calc(100dvh - 88px));
+    scroll-padding-block: 8px;
+}
+@media (max-width: 650px) {
+    #toolsMenu {
+        width: auto;
+        max-width: 380px;
+        margin-left: auto;
+    }
+}
+#toolGroups {
+    columns: auto;
+}
+#toolsMenu .menuUtilities {
+    margin-bottom: 6px;
+}
+#toolsMenu .menuGroup {
+    padding: 0;
+}
+#toolsMenu .groupTitle {
     width: 100%;
-    padding: 8px 12px;
-    margin-bottom: 12px;
-    color: var(--head-ink);
-    background: var(--head-surface);
-    border: 1px solid var(--head-line);
-    border-radius: 7px;
-    font: inherit;
+    min-height: 41px;
+    gap: 11px;
+    text-align: left;
     font-size: 14px;
+    color: var(--head-ink);
 }
-#toolGroups .menuGroup {
-    break-inside: auto;
+.groupTitle small {
+    margin-left: auto;
+    color: var(--head-muted);
+    font: 12px var(--mono);
 }
-.menuGroup .groupTitle {
-    break-after: avoid;
+.groupTitle > svg {
+    transition: transform 0.18s;
 }
-.menuGroup .toolOption {
-    break-inside: avoid;
+.groupTitle[aria-expanded="true"] {
+    background: var(--head-hover);
+}
+.groupTitle[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+}
+#toolsMenu .categoryOptions {
+    padding: 4px 0 8px 10px;
+}
+#toolsMenu .categoryOptions a {
+    padding: 8px 12px;
+    min-height: 36px;
+    overflow-wrap: anywhere;
+}
+#toolsMenu .viewCategory {
+    color: var(--highlight);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .categoryOptions:not([hidden]) {
+        animation: unfold 0.17s ease-out;
+    }
+}
+@keyframes unfold {
+    from {
+        opacity: 0.3;
+        transform: translateY(-4px);
+    }
+}
+
+#toolsMenu .groupTitle[aria-expanded="true"] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--head-hover);
+}
+.categoryOptions a {
+    scroll-margin-top: 48px;
 }

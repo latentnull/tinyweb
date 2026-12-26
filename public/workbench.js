@@ -40,7 +40,13 @@ function mountWorkbench(ui, tool) {
         return;
     }
     tool.enhance?.({ ...ui, inputs });
-    const media = block("benchPreview");
+    const controls = document.createElement("div");
+    controls.className = "benchInputs";
+    controls.append(...body.children);
+    body.classList.add("workbench");
+    body.append(controls);
+    const results = block("benchResults");
+    const media = block("benchPreview", results);
     const render = button(tool.action || "Run", async () => {
         disposeAll();
         media.replaceChildren();
@@ -100,6 +106,7 @@ function mountWorkbench(ui, tool) {
             }
         }),
     );
+    results.append(body.lastElementChild);
     render.classList.add("actionButton");
     render.parentElement.prepend(render);
 }

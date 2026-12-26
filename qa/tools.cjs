@@ -35,30 +35,47 @@ test("local utility cards", async (t) => {
             });
             p.setDefaultTimeout(8000);
             await p.goto(origin);
-            if (width === 390) await p.click("#themeToggle");
+            await checkThemes(p, width);
             await checkModel(p, width);
             await checkDashboard(p, width);
             await checkScenes(p, width);
             await checkFinder(p);
             await checkHeader(p, width);
-            for (const tool of toolCatalog) {
-                const entry = p.locator('#toolGroups a[data-tool-id="' + tool.id + '"]');
-                if (width < 500) {
-                    await p.tap("#allTools");
-                    await entry.tap();
-                } else {
-                    await p.click("#allTools");
-                    await entry.click();
-                }
-                assert.equal(await p.locator("#toolsMenu").isVisible(), false);
-                assert.equal(await p.evaluate(() => document.activeElement.id), tool.route.slice(1));
-                assert.equal(await p.locator(tool.route).isVisible(), true);
-                const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-                assert.ok(overflow <= 1, tool.id + " overflows by " + overflow);
+            for (const name of getToolCategories().slice(1)) {
+                const group = toolCatalog.filter((t) => t.category === name);
+                const action = width < 500 ? "tap" : "click";
+                await p[action]("#allTools");
+                await p[action]('[aria-controls="options-' + name.toLowerCase() + '"]');
+                await p[action]('#toolGroups a[data-tool-id="' + group[0].id + '"]');
+                assert.equal(await p.evaluate(() => document.activeElement.id), group[0].route.slice(1));
+                const failures = await p.evaluate(
+                    (tools) => {
+                        const issues = [];
+                        for (const { id, route } of tools) {
+                            const entry = document.querySelector('#toolGroups a[data-tool-id="' + id + '"]');
+                            document.querySelector("#allTools").click();
+                            entry.closest(".menuGroup").querySelector("button").click();
+                            if (!entry.getClientRects().length) issues.push(id + " hidden");
+                            entry.click();
+                            if (
+                                !document.querySelector("#toolsMenu").hidden ||
+                                document.activeElement.id !== route.slice(1) ||
+                                !document.querySelector(route).getClientRects().length
+                            )
+                                issues.push(id + " focus");
+                            if (document.documentElement.scrollWidth > innerWidth + 1)
+                                issues.push(id + " overflow");
+                        }
+                        return issues;
+                    },
+                    group.map(({ id, route }) => ({ id, route })),
+                );
+                assert.deepEqual(failures, []);
             }
             await checkForms(p);
             await checkMedia(p);
-            await require('./roadmap.cjs')(p);
+            await checkMergePreview(p);
+            await require("./roadmap.cjs")(p);
             const overflow = await p
                 .locator(".extraCard, .extraBody, .extraGroup, .extraField")
                 .evaluateAll((nodes) =>
@@ -267,7 +284,7 @@ async function openTool(p, id) {
 async function checkModel(p, width) {
     const categories = getToolCategories().slice(1);
     const dialog = p.locator("#modelDialog");
-    assert.equal(await p.locator("#sidebar, #sceneRail, .modelKey, #dropBox svg").count(), 0);
+    assert.equal(await p.locator("#sidebar, #sceneRail, .modelKey").count(), 0);
     for (const [i, name] of categories.entries()) {
         const box = await p.locator("#orbit").boundingBox();
         const a = (2 * Math.PI * i) / categories.length;
@@ -313,16 +330,24 @@ async function checkHeader(p, width) {
             (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight,
         ),
     );
-    const filter=menu.locator(".categoryFilter");
-    await filter.selectOption("Media");
-    assert.equal(await menu.locator(".toolOption:visible").count(),toolCatalog.filter(t=>t.category==="Media").length);
+    assert.equal(await menu.locator(".toolOption:visible").count(), 0);
+    const developer = menu.locator('[aria-controls="options-developer"]');
+    await developer.click();
+    assert.deepEqual(
+        await menu.locator(".toolOption:visible").evaluateAll((links) => links.map((a) => a.hash)),
+        toolCatalog.filter((t) => t.category === "Developer").map((t) => t.route),
+    );
+    await developer.click();
+    assert.equal(await menu.locator(".toolOption:visible").count(), 0);
     await p.keyboard.press("Escape");
     assert.equal(await p.evaluate(() => document.activeElement.id), "allTools");
     await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowRight");
     assert.equal(await p.evaluate(() => document.activeElement.hash), toolCatalog[0].route);
+    await p.keyboard.press("ArrowLeft");
     await p.keyboard.press("End");
-    const lastRoute = await menu.locator(".toolOption").last().getAttribute("href");
-    assert.equal(await p.evaluate(() => document.activeElement.hash), lastRoute);
+    await p.keyboard.press("ArrowRight");
+    const lastRoute = await menu.locator(".toolOption:visible").first().getAttribute("href");
     await p.keyboard.press("Enter");
     await p.locator(lastRoute).waitFor();
     assert.equal(await menu.isVisible(), false);
@@ -347,9 +372,13 @@ async function checkHeader(p, width) {
         await p.tap("#closeSearch");
         assert.equal(await p.locator("#toolSearch").isVisible(), false);
         await p.tap("#allTools");
+        await p.tap('[aria-controls="options-images"]');
         await p.tap('#toolsMenu a[href="#category/images"]');
         await p.locator("#directory").waitFor();
-        assert.equal(await p.locator("#directory .toolCatalogItem").count(), toolCatalog.filter(t=>t.category==="Images").length);
+        assert.equal(
+            await p.locator("#directory .toolCatalogItem").count(),
+            toolCatalog.filter((t) => t.category === "Images").length,
+        );
     }
     await p.click(".siteHeader .brand");
 }
@@ -488,7 +517,8 @@ async function checkDashboard(p, width) {
             label + " must fit with room for glyph overhang",
         );
     }
-    await checkPrompt("Drop a file");
+    await checkPrompt("Drop your files");
+    assert.equal(await p.locator("#pickFile svg").count(), 1);
     const motion = p.locator(".siteHeader #motion");
     assert.equal(await p.locator("#explore,#sceneNumber,#nextScene,#previousScene").count(), 0);
     async function isMoving() {
@@ -531,8 +561,8 @@ async function checkDashboard(p, width) {
     await p.click("#detailHeading .star");
     await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
     const choose = p.waitForEvent("filechooser");
-    if (width < 500) await p.tap(".dropAction");
-    else await p.click(".dropAction");
+    if (width < 500) await p.tap("#pickFile");
+    else await p.click("#pickFile");
     await (
         await choose
     ).setFiles({
@@ -541,8 +571,17 @@ async function checkDashboard(p, width) {
         buffer: Buffer.from("example"),
     });
     await checkRetainedSelection(p, "sample.png", "image/png");
-    assert.equal(await p.locator("#suggestions > button").count(), 3 + toolCatalog.filter(t=>t.accept?.split(",").some(v=>["image/png","image/*",".png"].includes(v))).length);
-    assert.equal(await p.locator(".generalActions button").count(), 3 + toolCatalog.filter(t=>t.accept==="").length);
+    assert.equal(
+        await p.locator("#suggestions > button").count(),
+        3 +
+            toolCatalog.filter((t) =>
+                t.accept?.split(",").some((v) => ["image/png", "image/*", ".png"].includes(v)),
+            ).length,
+    );
+    assert.equal(
+        await p.locator(".generalActions button").count(),
+        3 + toolCatalog.filter((t) => t.accept === "").length,
+    );
     await p.waitForFunction(() => {
         const ring = document.querySelector("#orbit").getBoundingClientRect();
         const menu = document.querySelector("#picker").getBoundingClientRect();
@@ -556,4 +595,65 @@ async function checkDashboard(p, width) {
     else await share.click();
     assert.match(await p.textContent("#fileStatus"), /sample\.png/);
     await p.locator("#footer a[href='#home']").evaluate((el) => el.click());
+}
+
+async function checkMergePreview(p) {
+    const { PDFDocument } = require("pdf-lib");
+    const pdf = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) pdf.addPage([300 + i * 20, 400]).drawText("Page " + (i + 1));
+    const file = { name: "one.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
+    await openTool(p, "pdf-merge");
+    await p.setInputFiles("#mergePdfFiles", [file, { ...file, name: "two.pdf" }]);
+    await p.click("#loadMergePdfs");
+    const pages = p.locator("#mergePdfDocuments canvas");
+    await pages.first().scrollIntoViewIfNeeded();
+    await p.waitForSelector("#mergePdfDocuments canvas[data-rendered=true]");
+    assert.equal(await pages.count(), 1);
+    assert.equal(await p.locator("#toggleMergePages").getAttribute("aria-expanded"), "false");
+    await p.click('[data-pdf-action="preview-next"]');
+    assert.match(await pages.first().getAttribute("aria-label"), /page 2 in one.pdf/);
+    await p.click('#mergePdfDocuments [data-pdf-action="rotate-right"]');
+    await p.click("#toggleMergePages");
+    assert.equal(await pages.count(), 6);
+    await p.locator("#mergePdfDocuments [data-pdf-page-select]").last().uncheck();
+    await p.click("#toggleMergePages");
+    assert.equal(await pages.count(), 1);
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#mergePdfsBtn")]);
+    const merged = await PDFDocument.load(readFileSync(await dl.path()));
+    assert.equal(merged.getPageCount(), 5);
+    assert.equal(merged.getPage(1).getRotation().angle, 90);
+    assert.equal(
+        await p.evaluate(() => document.documentElement.scrollWidth),
+        await p.evaluate(() => innerWidth),
+    );
+    await p.click("#resetMergePdfs");
+    assert.equal(await pages.count(), 0);
+    assert.equal(await p.locator("#toggleMergePages").isVisible(), false);
+    await openTool(p, "pdf-split");
+    await p.setInputFiles("#splitPdfFile", file);
+    await p.click("#loadSplitPdf");
+    await p.waitForSelector("#splitPdfPages canvas");
+    assert.equal(await p.locator("#splitPdfPages canvas").count(), 3);
+}
+async function checkThemes(p, width) {
+    const active = () => p.getAttribute("html", "data-theme");
+    const background = () => p.locator("#experience").evaluate((el) => getComputedStyle(el).backgroundImage);
+    async function choose(mode) {
+        await p.click("#themeMenuButton");
+        await p.click('[data-theme-choice="' + mode + '"]');
+    }
+    assert.equal(await active(), "dark");
+    const dark = await background();
+    if (await p.locator("#themeToggle").isVisible()) await p.click("#themeToggle");
+    else await choose("light");
+    assert.equal(await active(), "light");
+    assert.notEqual(await background(), dark);
+    await p.reload();
+    assert.equal(await active(), "light");
+    await p.emulateMedia({ colorScheme: "dark" });
+    await choose("system");
+    assert.equal(await active(), "dark");
+    await p.emulateMedia({ colorScheme: "light" });
+    await p.waitForFunction(() => document.documentElement.dataset.theme === "light");
+    await choose(width === 390 ? "light" : "dark");
 }

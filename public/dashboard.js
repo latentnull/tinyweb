@@ -56,7 +56,9 @@ const icons = {
     user: UserRound,
     keyboard: Keyboard,
     arrowUpRight: ArrowUpRight,
-    Data: Braces, PDF: FileStack, Links: Link2,
+    Data: Braces,
+    PDF: FileStack,
+    Links: Link2,
     Sharing: Share2,
     Developer: CodeXml,
     Images,
@@ -86,7 +88,9 @@ const icons = {
     tags: Hash,
 };
 const colors = {
-    Data:"#82caff",PDF:"#ff98a6", Links: "#72c7ff",
+    Data: "#82caff",
+    PDF: "#ff98a6",
+    Links: "#72c7ff",
     Sharing: "#9086ff",
     Developer: "#b778ff",
     Images: "#f278dc",
@@ -185,31 +189,52 @@ function updateLibrary() {
     });
 }
 
+const menuLinks = new Map();
 function buildNavigation() {
     document.querySelectorAll("[data-icon]").forEach((el) => el.replaceWith(icon(el.dataset.icon)));
+    const groups = byId("toolGroups");
     for (const category of categories) {
-        const title = link(categoryRoute(category), "groupTitle", badge(category), category);
-        const options = inCategory(category).map((tool) => {
-            const entry = link(tool.route, "toolOption", tool.name);
-            entry.dataset.toolId = tool.id;
-            return entry;
-        });
-        byId("toolGroups").append(node("section", "menuGroup", title, ...options));
+        const items = inCategory(category);
+        const panel = node("div", "categoryOptions");
+        panel.id = "options-" + category.toLowerCase();
+        panel.hidden = true;
+        const toggle = node(
+            "button",
+            "groupTitle",
+            badge(category),
+            category,
+            node("small", "", String(items.length)),
+            icon("chevron"),
+        );
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-controls", panel.id);
+        toggle.onclick = () => {
+            const opening = panel.hidden;
+            collapseCategories();
+            if (!opening) return;
+            toggle.setAttribute("aria-expanded", "true");
+            panel.hidden = false;
+            toggle.scrollIntoView({ block: "nearest" });
+            if (panel.getBoundingClientRect().bottom > menu.getBoundingClientRect().bottom)
+                menu.scrollTop += toggle.getBoundingClientRect().top - menu.getBoundingClientRect().top - 6;
+        };
+        panel.append(
+            ...items.map((tool) => {
+                const entry = link(tool.route, "toolOption", tool.name);
+                entry.dataset.toolId = tool.id;
+                return entry;
+            }),
+            link(categoryRoute(category), "viewCategory", "View category", icon("arrowUpRight")),
+        );
+        groups.append(node("section", "menuGroup", toggle, panel));
     }
-    const filter = node("select", "categoryFilter");
-    filter.setAttribute("aria-label", "Filter tools by category");
-    filter.add(new Option("All categories", ""));
-    categories.forEach((category) => filter.add(new Option(category, category)));
-    filter.onchange = () => {
-        [...byId("toolGroups").children].forEach((group, i) => {
-            group.hidden = Boolean(filter.value && categories[i] !== filter.value);
-        });
-        menu.scrollTop = 0;
-    };
-    byId("toolGroups").before(filter);
+    for (const link of menu.querySelectorAll("a[href]")) menuLinks.set(link.hash, link);
     updateLibrary();
 }
 
+// Reuse the tool links when scrolling back to a visited category.
+const sceneLinks = new Map();
 function renderScene(category, index) {
     const items = inCategory(category);
     byId("sceneLabel").textContent =
@@ -218,13 +243,16 @@ function renderScene(category, index) {
     byId("sceneLink").href = categoryRoute(category);
     byId("sceneList").scrollTop = 0;
     byId("sceneList").classList.toggle("many", items.length > 5);
-    byId("sceneList").replaceChildren(
-        ...items.map((tool) => {
-            const label = node("span", "", node("strong", "", tool.name));
-            if (items.length <= 3) label.append(node("small", "", tool.description));
-            return link(tool.route, "sceneTool", badge(category, tool.id), label, icon(ArrowUpRight));
-        }),
-    );
+    if (!sceneLinks.has(category))
+        sceneLinks.set(
+            category,
+            items.map((tool) => {
+                const label = node("span", "", node("strong", "", tool.name));
+                if (items.length <= 3) label.append(node("small", "", tool.description));
+                return link(tool.route, "sceneTool", badge(category, tool.id), label, icon(ArrowUpRight));
+            }),
+        );
+    byId("sceneList").replaceChildren(...sceneLinks.get(category));
 }
 
 function renderDirectory(page, items, category) {
@@ -308,11 +336,8 @@ function navigate(hash, replace = false, initial = false) {
     if (tool) crumbs.append(icon(ChevronRight), link(categoryRoute(tool.category), "", tool.category));
     if (!home) crumbs.append(icon(ChevronRight), node("span", "", title));
     document.title = title + " · tinyweb";
-    menu.querySelectorAll("a").forEach((el) => {
-        const current = el.hash === hash;
-        if (current) el.setAttribute("aria-current", "page");
-        else el.removeAttribute("aria-current");
-    });
+    menu.querySelector('[aria-current="page"]')?.removeAttribute("aria-current");
+    menuLinks.get(hash)?.setAttribute("aria-current", "page");
     let focus = byId("content");
     if (directory)
         renderDirectory(title, category ? inCategory(category) : list.map((id) => tools.get(id)), category);
@@ -339,16 +364,18 @@ const allTools = byId("allTools");
 const menu = byId("toolsMenu");
 const mobileSearch = byId("mobileSearch");
 
+function collapseCategories() {
+    for (const el of menu.querySelectorAll('.groupTitle[aria-expanded="true"]')) {
+        el.setAttribute("aria-expanded", "false");
+        el.nextElementSibling.hidden = true;
+    }
+}
 function setMenu(open) {
     menu.hidden = !open;
     allTools.setAttribute("aria-expanded", String(open));
     if (open) {
         closeSearch();
-        const filter = menu.querySelector(".categoryFilter");
-        if (filter?.value) {
-            filter.value = "";
-            filter.onchange();
-        }
+        collapseCategories();
         menu.scrollTop = 0;
     }
 }
@@ -378,7 +405,7 @@ function setupNavigation() {
         if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
         event.preventDefault();
         setMenu(true);
-        const entries = menu.querySelectorAll(".toolOption");
+        const entries = menu.querySelectorAll(".groupTitle");
         entries[event.key === "ArrowDown" ? 0 : entries.length - 1].focus();
     };
     mobileSearch.onclick = startSearch;
@@ -410,9 +437,19 @@ function setupNavigation() {
     // Use ordinary links, so Tab, modified clicks and the browser's context menu still work.
     for (const panel of [menu, results]) {
         panel.onkeydown = (e) => {
-            if (e.target.tagName === "SELECT" || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            if (panel === menu && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+                const toggle = e.target.closest(".menuGroup")?.querySelector(".groupTitle");
+                if (!toggle) return;
+                e.preventDefault();
+                const open = e.key === "ArrowRight";
+                if (toggle.nextElementSibling.hidden === open) toggle.click();
+                (open ? toggle.nextElementSibling.firstElementChild : toggle).focus();
+                return;
+            }
+            if (e.target.tagName === "SELECT" || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key))
+                return;
             e.preventDefault();
-            const links = [...panel.querySelectorAll("a,button")].filter(el => !el.closest("[hidden]"));
+            const links = [...panel.querySelectorAll("a,button")].filter((el) => !el.closest("[hidden]"));
             const index = links.indexOf(e.target);
             if (panel === results && e.key === "ArrowUp" && index === 0) return search.focus();
             const next =
@@ -500,8 +537,8 @@ function setupNavigation() {
 
 function setFilePrompt(selected) {
     const pick = byId("pickFile");
-    pick.querySelector("strong").textContent = selected ? "Change file" : "Drop a file";
-    pick.setAttribute("aria-label", selected ? "Change file" : "Drop a file here or choose a file");
+    pick.querySelector("strong").textContent = selected ? "Change file" : "Drop your files";
+    pick.setAttribute("aria-label", selected ? "Change file" : "Drop your files or choose a file");
 }
 
 function setupDrop() {

@@ -137,6 +137,8 @@ function setThemeMenuOpen(isOpen) {
 themeToggle.addEventListener("click", () => {
     const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     setThemePreference(nextTheme);
+    clearTimeout(themeOpenTimer);
+    setThemeMenuOpen(false);
 });
 
 themeMenuButton.addEventListener("click", () => {
@@ -1429,7 +1431,8 @@ function queuePdfThumbnail(canvas, status, pdfDocument, pageNumber, rotation) {
             const page = await pdfDocument.getPage(pageNumber);
             const pageRotation = ((page.rotate + rotation) % 360 + 360) % 360;
             const baseViewport = page.getViewport({ scale: 1, rotation: pageRotation });
-            const scale = Math.min(1, 180 / baseViewport.width, 240 / baseViewport.height);
+            const size = canvas.closest(".singlePdfPreview") ? 960 : 320;
+            const scale = Math.min(2, size / baseViewport.width, size * 1.3 / baseViewport.height);
             const viewport = page.getViewport({ scale, rotation: pageRotation });
             canvas.width = Math.ceil(viewport.width);
             canvas.height = Math.ceil(viewport.height);
@@ -1524,6 +1527,14 @@ function createPdfPageCard(documentData, page, documentIndex, pageIndex, mode) {
     return card;
 }
 
+const mergePreviewToggle = document.getElementById("toggleMergePages");
+let showAllMergePages = false;
+let mergePreviewIndex = 0;
+mergePreviewToggle.onclick = () => {
+    showAllMergePages = !showAllMergePages;
+    renderMergePdfDocuments();
+};
+
 function renderPdfPages(container, documentData, documentIndex, mode) {
     const pages = document.createElement("div");
     pages.className = "pdfPageList";
@@ -1546,6 +1557,14 @@ function updatePdfActionButtons() {
 
 function renderMergePdfDocuments() {
     clearPdfPageList(mergePdfDocumentsElement);
+    const total = mergePdfDocuments.reduce((sum, doc) => sum + doc.pages.length, 0);
+    mergePreviewToggle.hidden = total < 2;
+    const files = document.createElement("div");
+    files.className = "mergeFiles";
+    mergePdfDocumentsElement.append(files);
+    mergePreviewToggle.setAttribute("aria-expanded", String(showAllMergePages));
+    mergePreviewToggle.textContent = showAllMergePages ? "Show one page" : "Show all pages (" + total + ")";
+    mergePdfDocumentsElement.classList.toggle("expanded", showAllMergePages);
     mergePdfDocuments.forEach((documentData, documentIndex) => {
         const section = document.createElement("section");
         section.className = "pdfDocument";
@@ -1572,6 +1591,7 @@ function renderMergePdfDocuments() {
         rangeInput.type = "text";
         rangeInput.className = "localToolInput";
         rangeInput.value = documentData.rangeText;
+        rangeInput.oninput = () => { documentData.rangeText = rangeInput.value; };
         rangeInput.placeholder = `1-${documentData.pages.length}`;
         rangeInput.dataset.pdfRange = "true";
         rangeInput.dataset.documentIndex = String(documentIndex);
@@ -1579,9 +1599,34 @@ function renderMergePdfDocuments() {
         const applyRange = createPdfAction("Apply page range", "apply-range", { documentIndex });
 
         section.append(heading, rangeLabel, applyRange);
-        renderPdfPages(section, documentData, documentIndex, "merge");
-        mergePdfDocumentsElement.appendChild(section);
+        if (showAllMergePages) renderPdfPages(section, documentData, documentIndex, "merge");
+        else if (mergePdfDocuments.length > 1) {
+            const preview = createPdfAction("Preview file", "preview-file", {documentIndex});
+            orderControls.append(preview);
+        }
+        files.appendChild(section);
     });
+    if (!showAllMergePages && total) {
+        const pages = mergePdfDocuments.flatMap((doc, i) => doc.pages.map((page, j) => ({doc, page, i, j})));
+        const {doc, page, i, j} = pages[mergePreviewIndex];
+        const viewer = document.createElement("section");
+        viewer.className = "singlePdfPreview";
+        viewer.setAttribute("aria-label", "Page preview");
+        const controls = document.createElement("div");
+        controls.className = "pdfPageControls";
+        const previous = createPdfAction("Previous", "preview-prev");
+        const next = createPdfAction("Next", "preview-next");
+        previous.disabled = mergePreviewIndex === 0;
+        next.disabled = mergePreviewIndex === total - 1;
+        const count = document.createElement("span");
+        count.setAttribute("role", "status");
+        count.textContent = (mergePreviewIndex + 1) + " / " + total;
+        controls.append(previous, count, next);
+        const fileName = document.createElement("strong");
+        fileName.textContent = doc.file.name;
+        viewer.append(controls, fileName, createPdfPageCard(doc, page, i, j, "merge"));
+        mergePdfDocumentsElement.append(viewer);
+    }
     updatePdfActionButtons();
 }
 
@@ -1649,6 +1694,8 @@ async function loadMergePdfs() {
         }
 
         mergePdfDocuments.forEach(destroyPdfDocument);
+        showAllMergePages = false;
+        mergePreviewIndex = 0;
         mergePdfDocuments = loadedDocuments;
         renderMergePdfDocuments();
         setStatus(document.getElementById("mergePdfStatus"), `Loaded ${totalPages} PDF ${totalPages === 1 ? "page" : "pages"} locally.`);
@@ -1685,6 +1732,19 @@ function applyPdfPageAction(event, mode) {
     }
     const documentIndex = Number(actionButton.dataset.documentIndex);
     const pageIndex = Number(actionButton.dataset.pageIndex);
+
+    const action = actionButton.dataset.pdfAction;
+    if (mode === "merge" && action.startsWith("preview-")) {
+        if (action === "preview-file") {
+            mergePreviewIndex = mergePdfDocuments.slice(0,documentIndex).reduce((n,doc)=>n+doc.pages.length,0);
+        } else mergePreviewIndex += action === "preview-prev" ? -1 : 1;
+        renderMergePdfDocuments();
+        const controls = mergePdfDocumentsElement.querySelector(".singlePdfPreview");
+        const target = controls.querySelector('[data-pdf-action="'+action+'"]:enabled') || controls.querySelector('button:enabled');
+        target?.focus({preventScroll:true});
+        if (action === "preview-file") controls.scrollIntoView({block:"nearest"});
+        return;
+    }
 
     if (mode === "merge" && actionButton.dataset.pdfAction.startsWith("document-")) {
         const nextIndex = documentIndex + (actionButton.dataset.pdfAction === "document-up" ? -1 : 1);
@@ -1725,6 +1785,7 @@ function applyPdfPageAction(event, mode) {
     }
 
     if (mode === "merge") {
+        if (!showAllMergePages && action.startsWith("page-")) mergePreviewIndex += action === "page-up" ? -1 : 1;
         renderMergePdfDocuments();
     } else {
         renderSplitPdfPages();
@@ -1769,6 +1830,7 @@ document.getElementById("mergePdfsBtn").addEventListener("click", async event =>
 document.getElementById("resetMergePdfs").addEventListener("click", () => {
     mergePdfDocuments.forEach(destroyPdfDocument);
     mergePdfDocuments = [];
+    mergePreviewToggle.hidden = true;
     document.getElementById("mergePdfFiles").value = "";
     clearPdfPageList(mergePdfDocumentsElement);
     updatePdfActionButtons();

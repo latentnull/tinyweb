@@ -29,7 +29,9 @@ export function buildModel(categories, select, renderScene, showFinder) {
         visible = false,
         frame = 0,
         target = null;
-    let sceneAnimation;
+    let sceneAnimation,
+        lastFrame = 0,
+        destination = 0;
     let selected = 0;
     const glyph = (shape) => createElement(shape, { "aria-hidden": "true" });
 
@@ -43,7 +45,7 @@ export function buildModel(categories, select, renderScene, showFinder) {
         repaint();
     }
 
-    // One tab stop for the ring, with the same 14 sectors available by pointer or keyboard.
+    // One tab stop for the ring, with the same sectors available by pointer or keyboard.
     function chooseSector(index) {
         selected = (index + last) % last;
         control.setAttribute("aria-label", categories[selected].name + " tools");
@@ -88,12 +90,24 @@ export function buildModel(categories, select, renderScene, showFinder) {
 
     function repaint() {
         if (!visible || frame) return;
-        frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame((now) => {
             frame = 0;
-            if (visible)
-                art.paint(clock.phase, position, current, document.activeElement === control ? selected : -1);
+            if (!visible) return;
+            const dt = Math.min(40, now - lastFrame);
+            lastFrame = now;
+            const delta = destination - position;
+            position += delta * (1 - Math.exp(-dt / 65));
+            if (paused || reduced.matches || Math.abs(delta) < 0.001) position = destination;
+            else repaint();
+            art.paint(clock.phase, position, document.activeElement === control ? selected : -1);
         });
     }
+    new MutationObserver(() => {
+        if (visible) {
+            art.resize(orbit.offsetWidth);
+            repaint();
+        }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const cycle = animate(clock, {
         phase: 2 * Math.PI,
         duration: 56000,
@@ -142,24 +156,40 @@ export function buildModel(categories, select, renderScene, showFinder) {
         if (document.activeElement === control) chooseSector(selected);
         else highlight(-1);
         sceneAnimation?.cancel();
-        if (index) {
+        const motionEnabled = !paused && !reduced.matches && !immediate;
+        const offset = prev < index ? 18 : -18;
+        function enter() {
+            if (!index) {
+                announce.textContent = "File finder";
+                return;
+            }
             renderScene(category.name, index);
             scene.scrollTop = 0;
             announce.textContent = category.name + ", category " + index + " of " + last;
-            if (!paused && !reduced.matches && !immediate) {
-                sceneAnimation = animate(scene, {
-                    opacity: [0, 1],
-                    translateY: [prev < index ? 22 : -22, 0],
-                    duration: 420,
-                    ease: "outCubic",
-                });
-            } else {
-                scene.style.opacity = "1";
-                scene.style.transform = "";
+            if (motionEnabled) {
+                sceneAnimation = scene.animate(
+                    [
+                        { opacity: 0, transform: "translateY(" + offset + "px)" },
+                        { opacity: 1, transform: "none" },
+                    ],
+                    { duration: 210, easing: "cubic-bezier(.18,.72,.25,1)" },
+                );
             }
-        } else {
-            announce.textContent = "File finder";
         }
+        if (motionEnabled && prev > 0 && index) {
+            const exit = (sceneAnimation = scene.animate(
+                [
+                    { opacity: 1, transform: "none" },
+                    { opacity: 0, transform: "translateY(" + -offset + "px)" },
+                ],
+                { duration: 115, easing: "ease-in", fill: "forwards" },
+            ));
+            exit.onfinish = () => {
+                if (sceneAnimation !== exit) return;
+                exit.cancel();
+                enter();
+            };
+        } else enter();
     }
 
     function followScroll(immediate = false) {
@@ -167,7 +197,8 @@ export function buildModel(categories, select, renderScene, showFinder) {
         const progress = Math.max(0, Math.min(last, window.scrollY / step));
         const index = Math.round(progress);
         if (current !== index) changeScene(index, immediate);
-        position = paused || reduced.matches ? index : progress;
+        destination = paused || reduced.matches ? index : progress;
+        if (immediate) position = destination;
         if (target !== null && Math.abs(progress - target) < 0.01) target = null;
         repaint();
     }
@@ -181,7 +212,19 @@ export function buildModel(categories, select, renderScene, showFinder) {
     }
     const next = () => jump((target ?? current) + 1);
     const previous = () => jump((target ?? current) - 1);
-    window.addEventListener("scroll", () => followScroll(), { passive: true });
+    let scrollPending = false;
+    window.addEventListener(
+        "scroll",
+        () => {
+            if (scrollPending) return;
+            scrollPending = true;
+            requestAnimationFrame(() => {
+                scrollPending = false;
+                followScroll();
+            });
+        },
+        { passive: true },
+    );
     for (const event of ["touchstart", "wheel", "pointerdown"])
         window.addEventListener(
             event,

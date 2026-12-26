@@ -6,8 +6,8 @@ Tinyweb brings **553 tools across 16 categories** into one searchable workspace.
 
 ## Find a tool
 
-- **Start with a file.** Drop it on the homepage or select **Drop a file**. Tinyweb suggests tools using only the filename, browser-reported type and size. It reads no file contents to build the list. Choose a tool to open the file there. Uploading a share requires a separate confirmation.
-- **Start with a task.** Press `/`, type a name or keyword, move through results with ↑ and ↓, then press Enter. **All tools** also lets you filter by category and open Recent or Favorites.
+- **Start with a file.** Drop it on the homepage or select the folder marked **Drop your files**. Tinyweb suggests tools using only the filename, browser-reported type and size. It reads no file contents to build the list. Choose a tool to open the file there. Uploading a share requires a separate confirmation.
+- **Start with a task.** Press `/`, type a name or keyword, move through results with ↑ and ↓, then press Enter. In **All tools**, expand a category to see its tools or open Recent and Favorites. With a category focused, → opens its list and ← closes it.
 - **Browse the ring.** Scroll or use ↑ and ↓ to move between categories. Home returns to the file finder and End jumps to the last category. Focus the ring and use ← or → to select a segment, then Enter or Space to open it. Escape closes the dialog.
 - **Control motion.** Animation starts on each page load. The header pause control stops it. Reduced motion slows the ring and skips scene transitions.
 
@@ -35,6 +35,12 @@ The selected file and its suggestions stay in memory while you scroll or visit t
 | Links | 1 | Shorten a URL, set an expiry and check recent click counts |
 
 The [roadmap catalog](ROADMAP.md#tool-catalog) tracks 559 requested entries across 13 categories. The website counts distinct routes and includes Tinyweb’s original services. Some requests share a route. For example, searching for **Split PDF** or **Rotate PDF** opens the same workspace. The roadmap separates current capabilities from longer-term goals.
+
+## Working with tools
+
+On wider screens, the workspace places inputs beside results where possible. Smaller screens stack them. In **Merge PDFs**, Previous and Next move through one preview at a time across the loaded documents. Choose **Show all pages** for the full grid. Switching views keeps your page selections, rotations and order.
+
+Use the header theme menu to select Light, Dark or System. The browser remembers your preference across visits.
 
 ## Processing and limits
 

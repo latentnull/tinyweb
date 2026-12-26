@@ -1,7 +1,7 @@
-/* The finder keeps its dark backdrop in both tool themes. */
+
 body.landing {
     --gutter: clamp(18px, 3.2vw, 74px);
-    background: #101113;
+    background: var(--bg);
 }
 body.landing #content {
     width: 100%;
@@ -15,7 +15,7 @@ body.landing #content {
     height: 100dvh;
     overflow: clip;
     isolation: isolate;
-    color: #f6f6ff;
+    color: var(--ink);
     background: var(--backdrop);
 }
 #experience :focus-visible {
@@ -359,111 +359,86 @@ body.landing #content {
 }
 
 #pickFile {
+    --folder-face: #242529;
+    --folder-paper: #55575c;
     display: grid;
     justify-items: center;
-    gap: 1.9cqw;
-    color: #f2f6ff;
+    align-content: center;
+    color: #e7e8eb;
+    opacity: 0.68;
+    gap: 1.8cqw;
+    min-height: 22cqw;
     padding: 2cqw 1cqw;
-    border-radius: 12px;
+    border-radius: 14px;
+    transition:
+        opacity 0.2s,
+        transform 0.2s;
+}
+[data-theme="light"] #pickFile {
+    --folder-face: #dce1e6;
+    --folder-paper: #f9fafb;
+    color: #353a43;
+    opacity: 0.75;
+}
+#pickFile .finderFolder {
+    width: 16cqw;
+    height: auto;
+    overflow: visible;
+}
+.folderSheets,
+.folderFront {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transition: transform 0.34s cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+#pickFile:is(:hover, :focus-visible) .folderSheets,
+.is-dragging .folderSheets {
+    transform: translateY(-9px) rotate(-3deg);
+}
+#pickFile:is(:hover, :focus-visible) .folderFront,
+.is-dragging .folderFront {
+    transform: scaleY(0.9) skewX(-4deg);
 }
 #pickFile strong {
-    /* Keep glyph overhang inside the gradient paint area. */
-    padding-inline: .14em;
+    display: flex;
+    align-items: center;
+    gap: 1.5cqw;
+    padding-inline: 0.18em;
     white-space: nowrap;
     font:
-        780 7.7cqw/1.1 Archivo,
+        590 4.55cqw/1.24 Archivo,
+        Inter,
         sans-serif;
-    letter-spacing: -0.06em;
-    background: linear-gradient(115deg, #fff 12%, #badbff 50%, #659afa);
-    color: transparent;
-    background-clip: text;
+    letter-spacing: -0.032em;
 }
-.dropFlourish {
-    width: 22cqw;
-    height: 1.5cqw;
-    display: grid;
-    place-items: center;
-    margin-bottom: 1cqw;
-    background: linear-gradient(
-            90deg,
-            transparent,
-            #608bc9 38%,
-            transparent 38% 62%,
-            #608bc9 62%,
-            transparent
-        )
-        center/100% 1px no-repeat;
-}
-.dropFlourish:after {
+#pickFile strong::before,
+#pickFile strong::after {
     content: "";
-    width: 1.2cqw;
-    aspect-ratio: 1;
-    rotate: 45deg;
-    background: #98cfff;
-    box-shadow: 0 0 2cqw #558cff;
-}
-.dropAction {
-    display: flex;
-    align-items: baseline;
-    gap: 0.42em;
-    margin-top: 0.6cqw;
-    font-size: clamp(12px, 2.45cqw, 21px);
-    letter-spacing: -0.02em;
-    color: #94a6bf;
-}
-.dropAction b {
-    position: relative;
-    font-weight: 600;
-    background: linear-gradient(110deg, #89d6ff, #dfedff 52%, #b3a8ff);
-    background-clip: text;
-    color: transparent;
-    padding-bottom: 0.24em;
-}
-.dropAction b::before,
-.dropAction b::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
     height: 1px;
-    left: 0;
-    width: 100%;
-    background: linear-gradient(90deg, #75bfff00, #75bfff 30%, #baa6ff 70%, #baa6ff00);
+    width: 4.8cqw;
+    background: linear-gradient(90deg, transparent, currentColor);
+    opacity: 0.55;
 }
-.dropAction b::after {
-    left: calc(50% - 0.14em);
-    bottom: -0.11em;
-    width: 0.28em;
-    height: 0.28em;
-    background: #d3eaff;
-    transform: rotate(45deg);
-    transition: transform 0.3s;
+#pickFile strong::after {
+    transform: scaleX(-1);
 }
-#pickFile:is(:hover, :focus-visible) .dropAction b {
-    color: #eff7ff;
+#experience #pickFile:is(:hover, :focus-visible),
+#experience.is-dragging #pickFile {
+    opacity: 0.92;
+    transform: translateY(-2px);
 }
-#pickFile:is(:hover, :focus-visible) .dropAction b::after {
-    transform: rotate(135deg) scale(1.5);
-}
-@media (forced-colors: active) {
-    .dropAction b {
-        color: LinkText;
-    }
+#experience #pickFile:active {
+    transform: scale(0.97);
 }
 .is-dragging #dropBox {
     background: #569cff18;
-    outline: 2px dashed #90beff;
-}
-.matching .dropAction {
-    display: none;
-}
-.matching #pickFile {
-    min-height: min(35cqw, 105px);
+    outline: 2px dashed var(--highlight);
 }
 .matching #pickFile strong {
-    font-size: 8cqw;
-    text-decoration: underline;
-    text-decoration-color: #7395c9;
-    text-underline-offset: 0.2em;
+    font-size: 6.1cqw;
+}
+.matching #pickFile .finderFolder {
+    width: 17cqw;
 }
 .matching #orbit {
     transform: translate(-50%, -50%) scale(min(0.72, var(--shrink)));
@@ -540,9 +515,7 @@ body.landing #content {
         top: 35%;
         max-height: 72%;
     }
-    .matching .dropFlourish {
-        display: none;
-    }
+
     #pickerName {
         margin-bottom: 10px;
         font-size: 13px;
@@ -555,5 +528,47 @@ body.landing #content {
 @media (forced-colors: active) {
     #pickFile strong {
         color: ButtonText;
+    }
+}
+
+:root[data-theme="light"] #experience {
+    --scene-ink: color-mix(in srgb, var(--scene) 48%, #0a1930);
+}
+[data-theme="light"] #experience :is(#sceneLabel, #sceneLink, .sceneTool .badge) {
+    color: var(--scene-ink);
+}
+[data-theme="light"] #modelHint {
+    color: color-mix(in srgb, var(--hover) 40%, #162238);
+    text-shadow: none;
+}
+[data-theme="light"] #experience :focus-visible {
+    outline-color: var(--highlight);
+}
+[data-theme="light"] .sceneTool {
+    border-color: var(--line);
+    background: #ffffff90;
+}
+[data-theme="light"]
+    :is(.sceneTool small, .sceneTool > svg, #pickerNote:not(:empty), #suggestions small, .generalActions h3) {
+    color: var(--muted);
+}
+[data-theme="light"] :is(#picker, #clearFile, #suggestions button) {
+    color: var(--ink);
+}
+[data-theme="light"] :is(#clearFile, #suggestions button) {
+    background: #ffffffb3;
+    border-color: var(--line);
+}
+[data-theme="light"] :is(#pickerName, #suggestions .badge) {
+    color: var(--highlight);
+}
+[data-theme="light"] #experience :is(.sceneTool, #suggestions button, #clearFile):is(:hover, :focus-visible) {
+    background: var(--lift);
+    border-color: var(--highlight);
+    color: var(--ink);
+}
+@media (forced-colors: active) {
+    #pickFile {
+        opacity: 1;
     }
 }

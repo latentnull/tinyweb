@@ -29,5 +29,7 @@ function group(category) {
 }
 require("./writingTools")(group);
 require("./dataWorkbench")(group);
+require("./calculators")(group);
 require("./imageWorkbench")(group);
+require("./timeWorkbench")(group);
 module.exports = { extensions };

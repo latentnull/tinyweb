@@ -9,10 +9,11 @@ function range(buffer, start, end) {
     return { from, to };
 }
 
-function wav(buffer, start, end) {
+function wav(buffer, start, end, bits = 16) {
+    if (![16, 24, 32].includes(bits)) throw new Error("Choose 16, 24 or 32 bit PCM.");
     const { from, to } = range(buffer, start, end);
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
-    const frameSize = channels.length * 2;
+    const frameSize = channels.length * (bits / 8);
     const bytes = (to - from) * frameSize;
     const data = new DataView(new ArrayBuffer(44 + bytes));
     function label(offset, text) {
@@ -27,15 +28,22 @@ function wav(buffer, start, end) {
     data.setUint32(24, buffer.sampleRate, true);
     data.setUint32(28, buffer.sampleRate * frameSize, true);
     data.setUint16(32, frameSize, true);
-    data.setUint16(34, 16, true);
+    data.setUint16(34, bits, true);
     label(36, "data");
     data.setUint32(40, bytes, true);
     let offset = 44;
     for (let i = from; i < to; i++) {
         for (const samples of channels) {
             const sample = Math.min(1, Math.max(-1, samples[i]));
-            data.setInt16(offset, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
-            offset += 2;
+            const scale = 2 ** (bits - 1);
+            const value = Math.round(sample * (sample < 0 ? scale : scale - 1));
+            if (bits === 16) data.setInt16(offset, value, true);
+            else if (bits === 32) data.setInt32(offset, value, true);
+            else {
+                data.setUint16(offset, value & 0xffff, true);
+                data.setUint8(offset + 2, value >> 16);
+            }
+            offset += bits / 8;
         }
     }
     return new Blob([data.buffer], { type: "audio/wav" });

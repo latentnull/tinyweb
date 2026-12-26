@@ -37,4 +37,5 @@ require("./designWorkbench")(group);
 require("./businessWorkbench")(group);
 require("./timeWorkbench")(group);
 require("./pdfWorkbench")(group);
+require("./mediaWorkbench")(group);
 module.exports = { extensions };

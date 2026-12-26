@@ -1,0 +1,476 @@
+/* The finder keeps its dark backdrop in both tool themes. */
+body.landing {
+    --gutter: clamp(18px, 3.2vw, 74px);
+    background: #101113;
+}
+body.landing #content {
+    width: 100%;
+}
+#experience {
+    --scene: #a7aeff;
+    --shrink: var(--normalScale);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: clip;
+    isolation: isolate;
+    color: #f6f6ff;
+    background: radial-gradient(ellipse at center, #191a1e, #101114 68%, #0d0e10);
+}
+#experience :focus-visible {
+    outline-color: #b7d8d7;
+}
+.orbitLayout {
+    position: absolute;
+    inset: 74px 0 70px;
+}
+#orbit {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(92vw, 82dvh, 1220px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    container-type: inline-size;
+    transition:
+        left 0.7s cubic-bezier(0.22, 0.7, 0.18, 1),
+        top 0.7s cubic-bezier(0.22, 0.7, 0.18, 1),
+        transform 0.7s cubic-bezier(0.22, 0.7, 0.18, 1);
+}
+#rings {
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+#orbit.overArc {
+    cursor: pointer;
+}
+#dropBox {
+    position: absolute;
+    inset: 23%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    transition:
+        opacity 0.2s,
+        background 0.2s;
+}
+#pickFile {
+    padding: 12px 6px;
+    font-size: clamp(15px, 3.4cqw, 29px);
+    font-weight: 450;
+    letter-spacing: -0.03em;
+    line-height: 1.35;
+    color: #e1e2e4;
+    text-decoration: underline;
+    text-underline-offset: 0.32em;
+    text-decoration-thickness: 1px;
+    text-decoration-color: #a2a5ac;
+    transition:
+        color 0.2s,
+        text-decoration-color 0.2s;
+}
+#pickFile:hover,
+#pickFile:focus-visible,
+.is-dragging #pickFile {
+    color: #fff;
+    text-decoration-color: #b1e1d5;
+}
+.is-dragging #dropBox {
+    background: #a2dec512;
+    outline: 1px dashed #9bccc5;
+}
+#ringControl {
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    pointer-events: none;
+}
+#modelHint {
+    position: absolute;
+    top: 63%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    color: var(--hover);
+    font-size: clamp(11px, 2cqw, 15px);
+    pointer-events: none;
+}
+.browsing #modelHint {
+    top: 50%;
+    translate: 0 -50%;
+    text-shadow: 0 1px 5px #000;
+}
+#experience .iconButton:not(:disabled):hover {
+    background: #ffffff10;
+    color: white;
+}
+.browsing #orbit {
+    left: 27%;
+    transform: translate(-50%, -50%) scale(var(--shrink));
+}
+.browsing #dropBox {
+    pointer-events: none;
+    opacity: 0;
+}
+#scene {
+    position: absolute;
+    left: 53%;
+    top: 50%;
+    translate: 0 -50%;
+    width: min(39%, 630px);
+    max-height: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #414556 transparent;
+    padding: 6px;
+}
+#sceneLabel,
+#sceneNumber,
+#motionLabel {
+    font: 500 12px/1.4 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+#sceneLabel {
+    color: var(--scene);
+}
+#sceneTitle {
+    font-size: clamp(38px, min(6vw, 9dvh), 98px);
+    font-weight: 850;
+    margin: 8px 0 clamp(16px, 3.5dvh, 38px);
+    letter-spacing: -0.055em;
+}
+#sceneList {
+    display: grid;
+    gap: 10px;
+}
+#sceneList.many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sceneTool {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: clamp(15px, 1.25vw, 20px);
+    line-height: 1.35;
+    border: 1px solid #e2e5ff24;
+    border-radius: 14px;
+    padding: clamp(12px, 2.5dvh, 24px) 20px;
+    background: #b0c2ff08;
+    transition:
+        border-color 0.2s,
+        background 0.2s;
+}
+#sceneList .badge {
+    color: var(--scene);
+}
+.sceneTool .badge svg {
+    width: 1.35em;
+    height: 1.35em;
+}
+.sceneTool small {
+    display: block;
+    margin-top: 4px;
+    color: #b9bdcf;
+    font-size: 0.82em;
+    line-height: 1.5;
+}
+.sceneTool > svg {
+    margin-left: auto;
+    color: #aaaec4;
+}
+.many .sceneTool {
+    padding: 15px 12px;
+    gap: 10px;
+    font-size: 14px;
+}
+.sceneTool:hover,
+.sceneTool:focus-visible {
+    background: color-mix(in srgb, var(--scene) 10%, transparent);
+    border-color: var(--scene);
+}
+#sceneLink {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 18px;
+    color: var(--scene);
+    font-weight: 600;
+    padding-block: 6px;
+}
+#sceneLink:hover {
+    text-decoration: underline;
+}
+.flightControls {
+    position: absolute;
+    inset: auto var(--gutter) 0;
+    height: 86px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    color: #b9bbce;
+}
+.flightControls .motionPanel,
+.flightControls .sceneNav,
+#explore {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.flightControls .sceneNav {
+    justify-self: end;
+    gap: 8px;
+}
+#sceneNumber {
+    margin-right: 12px;
+}
+#experience .iconButton,
+#explore svg {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid #ffffff33;
+    color: #eff0ff;
+}
+#experience .iconButton:disabled {
+    opacity: 0.36;
+}
+#explore {
+    font-size: 14px;
+    font-weight: 550;
+    color: #e1e2ef;
+}
+#explore svg {
+    padding: 5px 2px;
+    width: 24px;
+    height: 34px;
+    transition: transform 0.3s;
+}
+#explore:hover {
+    color: var(--scene);
+}
+#explore.return svg {
+    transform: rotate(180deg);
+}
+#experience.still * {
+    transition: none;
+}
+#pickerNote:not(:empty) {
+    color: var(--ink);
+    margin: 8px 0;
+}
+.generalActions {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 12px;
+}
+.generalActions summary {
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+@media (max-width: 1060px), (max-height: 695px) {
+    #sceneTitle {
+        margin: 4px 0 14px;
+    }
+    #sceneList {
+        gap: 7px;
+    }
+    #sceneList .sceneTool {
+        gap: 10px;
+        padding: 12px;
+        font-size: 14px;
+    }
+    #sceneList.many .sceneTool > svg {
+        display: none;
+    }
+    #sceneList.many .sceneTool {
+        font-size: 13px;
+    }
+}
+@media (max-width: 860px), (max-height: 540px) {
+    #motionLabel,
+    #sceneNumber {
+        display: none;
+    }
+    .orbitLayout {
+        inset: 60px 0 68px;
+    }
+    .flightControls {
+        height: 70px;
+        grid-template-columns: 1fr auto auto;
+        gap: 14px;
+    }
+    #explore {
+        gap: 6px;
+        font-size: 13px;
+    }
+    #experience .iconButton {
+        width: 36px;
+        height: 36px;
+    }
+    #scene {
+        width: 45%;
+        left: 52%;
+    }
+    #sceneList .sceneTool small {
+        display: none;
+    }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+    #orbit {
+        width: min(99vw, 72dvh);
+    }
+    .browsing #orbit {
+        top: 20%;
+        left: 50%;
+    }
+    #scene {
+        width: min(95%, 520px);
+        left: 50%;
+        top: 41%;
+        max-height: 59%;
+        translate: -50% 0;
+    }
+    #sceneTitle {
+        font-size: clamp(26px, 4.5dvh, 40px);
+        margin: 2px 0 12px;
+    }
+    #sceneLabel {
+        font-size: 11px;
+    }
+    #sceneList {
+        gap: 6px;
+    }
+    #sceneList .sceneTool {
+        padding: 10px;
+        min-height: 44px;
+        gap: 8px;
+    }
+    #sceneList.many .sceneTool {
+        padding: 7px;
+        font-size: 12px;
+    }
+    #sceneList .sceneTool .badge svg {
+        width: 16px;
+        height: 16px;
+    }
+    #sceneLink {
+        margin-top: 6px;
+        font-size: 13px;
+    }
+    #experience.fewTools {
+        --shrink: var(--largeScale);
+    }
+    .fewTools #orbit {
+        top: 26%;
+    }
+    .fewTools #scene {
+        top: 53%;
+        max-height: 47%;
+    }
+    .fewTools #sceneList .sceneTool {
+        padding: 12px;
+    }
+    .fewTools #sceneList .sceneTool small {
+        display: block;
+    }
+    .fewTools #sceneList .sceneTool .badge svg {
+        width: 20px;
+        height: 20px;
+    }
+}
+@media (max-width: 375px) {
+    .flightControls {
+        gap: 6px;
+    }
+    #explore {
+        font-size: 12px;
+    }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+    #orbit {
+        width: min(86vw, 68dvh);
+    }
+    #sceneTitle {
+        font-size: 28px;
+    }
+    #scene {
+        left: 43%;
+        width: 55%;
+    }
+    .browsing #orbit {
+        left: 22%;
+    }
+    .orbitLayout {
+        inset: 50px 0 52px;
+    }
+    .flightControls {
+        height: 54px;
+    }
+}
+@media (max-height: 775px) and (max-width: 860px) and (orientation: portrait),
+    (max-height: 530px) and (orientation: landscape) {
+    #sceneLabel {
+        font-size: 10px;
+    }
+    #sceneTitle {
+        font-size: 24px;
+        margin: 0 0 8px;
+    }
+    #sceneLink {
+        position: absolute;
+        right: 8px;
+        top: 10px;
+        margin: 0;
+        font-size: 12px;
+        gap: 4px;
+    }
+    #sceneList {
+        gap: 4px;
+    }
+    #sceneList .sceneTool {
+        min-height: clamp(36px, 5.7dvh, 44px);
+        padding: 2px 6px;
+        border-radius: 9px;
+        gap: 6px;
+    }
+    #sceneList.many .sceneTool {
+        padding: 2px 6px;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+    #sceneList .sceneTool .badge svg {
+        width: 15px;
+        height: 15px;
+    }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+    .fewTools #sceneList .sceneTool {
+        padding: 8px;
+    }
+    .fewTools #sceneList .sceneTool:not(:only-child) small {
+        display: none;
+    }
+}
+@media (max-height: 364px) and (orientation: landscape) {
+    #sceneLabel {
+        display: none;
+    }
+    #sceneTitle {
+        font-size: 21px;
+        margin-bottom: 6px;
+    }
+    #sceneLink {
+        top: 0;
+    }
+    #sceneList .sceneTool,
+    #sceneList.many .sceneTool {
+        min-height: 32px;
+        padding-block: 0;
+    }
+}

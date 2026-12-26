@@ -4,6 +4,7 @@ node_modules/
 
 /src/generated/prisma
 public/app.js
+public/dashboard.css
 public/pdf.worker.mjs
 public/tool.worker.js
 

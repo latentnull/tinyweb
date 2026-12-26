@@ -8,9 +8,11 @@ Scroll on the homepage or use ↑ and ↓ to move through the categories. Home r
 
 Drop a file anywhere on the finder or select **Drop a file**. Available tools appear beside the ring or below it on narrow screens. The file and suggestions stay in memory while you scroll or visit tools in this tab. A reload clears the selection. Select **Change file** to replace the file or press Escape to clear it. Suggestions use only the filename, browser-reported type and size. No contents are read to make suggestions. Choosing a tool opens the file there. Text imports support UTF-8 files up to 1 MB. General actions such as creating a ZIP, hashing or sharing are listed separately. Sharing still requires an explicit upload.
 
-Use the header search or press `/` to find a tool. Use ↑ and ↓ to move through matches and Enter to open one. **All tools** lists direct tool and category links along with Recent and Favorites. Favorites and the last 12 distinct tool IDs stay in this browser. Clear history on the Recent page to forget those visits.
+Use the header search or press `/` to find a tool. Use ↑ and ↓ to move through matches and Enter to open one. **All tools** includes a category filter and direct tool links along with Recent and Favorites. Favorites and the last 12 distinct tool IDs stay in this browser. Clear history on the Recent page to forget those visits.
 
 ## Tools
+
+See the [catalog](ROADMAP.md#tool-catalog) for current descriptions and the original scope. Search also recognizes alternate names for shared tools. The examples below cover the original workflows.
 
 - Shorten URLs, create QR codes, and view recent-link click stats.
 - Share files from a private Blob store with unlisted, expiring links (25 MB without an account; 100 MB when signed in).
@@ -32,6 +34,13 @@ Use the header search or press `/` to find a tool. Use ↑ and ↓ to move throu
 - Format HTML, XML, SQL, or CSS, inspect regex matches, generate version 4 UUIDs, and decode a JWT header and payload. Decoding does not verify signatures. Formatting checks syntax only and never executes a query.
 
 The comparison, replacement, regex and formatting tools use a browser worker with a three-second timeout and a 100,000-character limit per input. Browser media support varies by codec. Clipboard access and UUID generation require a secure context such as HTTPS or localhost.
+
+## Local processing and permissions
+
+- Image, PDF, data, text and media utilities work in the browser. The HTTP client contacts the URL you enter when you choose **Send request**. Request generators only produce text.
+- The build copies the PDF encryption engine and English OCR assets into `public/`. These assets load from Tinyweb when requested. On-device dictation requires a supported browser with an installed language pack.
+- Camera and recorder tools request permission when started. Leaving a new tool stops its devices and releases its preview. Save results before navigating away.
+- PDF redaction creates flattened page images. Check all pages before sharing, especially if a search term is split across text runs. Office conversion prints extracted text and may change the layout.
 
 ## Testing
 

@@ -36,4 +36,5 @@ require("./privacyTools")(group);
 require("./designWorkbench")(group);
 require("./businessWorkbench")(group);
 require("./timeWorkbench")(group);
+require("./pdfWorkbench")(group);
 module.exports = { extensions };

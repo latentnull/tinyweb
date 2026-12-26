@@ -367,6 +367,9 @@ body.landing #content {
     border-radius: 12px;
 }
 #pickFile strong {
+    /* Keep glyph overhang inside the gradient paint area. */
+    padding-inline: .14em;
+    white-space: nowrap;
     font:
         780 7.7cqw/1.1 Archivo,
         sans-serif;

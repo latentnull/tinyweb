@@ -82,4 +82,61 @@ function textOptions(id, format) {
     return {};
 }
 
-module.exports = { matchFile, textOptions, workerTools };
+// Match additional catalog inputs without opening the file or sniffing its contents.
+function matchCatalogFile(file, shareLimit, catalog) {
+    const result = matchFile(file, shareLimit);
+    const { matches, general, format } = result;
+    if (!file.size || file.size > 150 * MB) return result;
+    const mime = file.type.toLowerCase().split(";")[0].trim();
+    const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+    const media = /^(audio|video|image)\//.test(mime)
+        ? mime.split("/")[0]
+        : /^(mp3|wav|ogg|flac|m4a|aac|opus|weba)$/.test(ext)
+          ? "audio"
+          : /^(mp4|m4v|webm|mov|ogv|avi|mkv)$/.test(ext)
+            ? "video"
+            : /^(png|jpg|jpeg|webp|gif|svg|avif|bmp)$/.test(ext)
+              ? "image"
+              : "";
+    const plain = matches.includes("text-counter");
+    for (const tool of catalog) {
+        if (!tool.fields) continue;
+        if (tool.accept === "") {
+            if (tool.id !== "local-batch-rename" || file.size <= 50 * MB) general.push(tool.id);
+            continue;
+        }
+        if (tool.accept) {
+            if (media === "image" && file.size > MAX_IMAGE_FILE_BYTES) continue;
+            if ((format === "pdf" || mime === "application/pdf") && file.size > MAX_PDF_FILE_BYTES) continue;
+            if (
+                tool.accept
+                    .split(",")
+                    .some(
+                        (a) =>
+                            a === "." + ext ||
+                            a === mime ||
+                            a === media + "/*" ||
+                            (a === ".jpg" && mime === "image/jpeg") ||
+                            (a === ".svg" && mime === "image/svg+xml") ||
+                            (media === "image" && a === "." + mime.slice(6)),
+                    )
+            )
+                matches.push(tool.id);
+        } else if (plain) {
+            const first = tool.fields[0];
+            if (typeof first !== "string" || !first.startsWith("@")) continue;
+            const label = first.slice(1).split(/[ =]/)[0].toLowerCase();
+            if (
+                label === "text" ||
+                label === format ||
+                (label === "markdown" && format === "md") ||
+                (label === "yaml" && format === "yml") ||
+                (label === "html" && format === "htm")
+            )
+                matches.push(tool.id);
+        }
+    }
+    return result;
+}
+
+module.exports = { matchCatalogFile, matchFile, textOptions, workerTools };

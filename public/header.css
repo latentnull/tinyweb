@@ -417,3 +417,24 @@ body.landing #motion:hover {
         display: none;
     }
 }
+.headerPopup .categoryFilter {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    color: var(--head-ink);
+    background: var(--head-surface);
+    border: 1px solid var(--head-line);
+    border-radius: 7px;
+    font: inherit;
+    font-size: 14px;
+}
+#toolGroups .menuGroup {
+    break-inside: auto;
+}
+.menuGroup .groupTitle {
+    break-after: avoid;
+}
+.menuGroup .toolOption {
+    break-inside: avoid;
+}

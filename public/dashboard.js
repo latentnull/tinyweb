@@ -1,3 +1,4 @@
+import { ensureTool } from "./moreTools.js";
 import {
     createElement,
     House,
@@ -42,7 +43,7 @@ import {
 } from "lucide";
 import { toolCatalog, getToolCategories, filterToolCatalog } from "./toolCatalog.js";
 import { bindFileDropZone, formatFileSize } from "./localToolSupport.js";
-import { matchFile, textOptions, workerTools } from "./fileMatches.js";
+import { matchCatalogFile, textOptions, workerTools } from "./fileMatches.js";
 import { buildModel } from "./categoryModel.js";
 
 const byId = (id) => document.getElementById(id);
@@ -55,7 +56,7 @@ const icons = {
     user: UserRound,
     keyboard: Keyboard,
     arrowUpRight: ArrowUpRight,
-    Links: Link2,
+    Data: Braces, PDF: FileStack, Links: Link2,
     Sharing: Share2,
     Developer: CodeXml,
     Images,
@@ -85,7 +86,7 @@ const icons = {
     tags: Hash,
 };
 const colors = {
-    Links: "#72c7ff",
+    Data:"#82caff",PDF:"#ff98a6", Links: "#72c7ff",
     Sharing: "#9086ff",
     Developer: "#b778ff",
     Images: "#f278dc",
@@ -195,6 +196,17 @@ function buildNavigation() {
         });
         byId("toolGroups").append(node("section", "menuGroup", title, ...options));
     }
+    const filter = node("select", "categoryFilter");
+    filter.setAttribute("aria-label", "Filter tools by category");
+    filter.add(new Option("All categories", ""));
+    categories.forEach((category) => filter.add(new Option(category, category)));
+    filter.onchange = () => {
+        [...byId("toolGroups").children].forEach((group, i) => {
+            group.hidden = Boolean(filter.value && categories[i] !== filter.value);
+        });
+        menu.scrollTop = 0;
+    };
+    byId("toolGroups").before(filter);
     updateLibrary();
 }
 
@@ -204,6 +216,7 @@ function renderScene(category, index) {
         "Category " + String(index).padStart(2, "0") + "  /  " + toolCount(items.length);
     byId("sceneTitle").textContent = category;
     byId("sceneLink").href = categoryRoute(category);
+    byId("sceneList").scrollTop = 0;
     byId("sceneList").classList.toggle("many", items.length > 5);
     byId("sceneList").replaceChildren(
         ...items.map((tool) => {
@@ -237,6 +250,7 @@ function renderDirectory(page, items, category) {
 }
 
 function showTool(tool) {
+    ensureTool(tool);
     const form = document.querySelector('.toolCard[data-tool-id="' + tool.id + '"]');
     const panel = form.closest(".toolPanel");
     document
@@ -265,6 +279,12 @@ function navigate(hash, replace = false, initial = false) {
     const aliases = { "#linksPanel": "#urlInput", "#sharePanel": "#fileInput", "#utilitiesPanel": "#tools" };
     hash = aliases[hash] || hash || "#home";
     const tool = toolCatalog.find((item) => item.route === hash);
+    // Release media devices, workers and document buffers on leaving their workspace.
+    const previous = document.querySelector(".toolCard:not([hidden])[data-tool-id^=local-]");
+    if (previous && previous.dataset.toolId !== tool?.id) {
+        previous.disposeWorkbench();
+        previous.remove();
+    }
     const category = categories.find((item) => categoryRoute(item) === hash);
     const key = hash.slice(1);
     const list = Object.hasOwn(lists, key) && lists[key];
@@ -324,6 +344,11 @@ function setMenu(open) {
     allTools.setAttribute("aria-expanded", String(open));
     if (open) {
         closeSearch();
+        const filter = menu.querySelector(".categoryFilter");
+        if (filter?.value) {
+            filter.value = "";
+            filter.onchange();
+        }
         menu.scrollTop = 0;
     }
 }
@@ -385,9 +410,9 @@ function setupNavigation() {
     // Use ordinary links, so Tab, modified clicks and the browser's context menu still work.
     for (const panel of [menu, results]) {
         panel.onkeydown = (e) => {
-            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+            if (e.target.tagName === "SELECT" || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
             e.preventDefault();
-            const links = [...panel.querySelectorAll("a,button")];
+            const links = [...panel.querySelectorAll("a,button")].filter(el => !el.closest("[hidden]"));
             const index = links.indexOf(e.target);
             if (panel === results && e.key === "ArrowUp" && index === 0) return search.focus();
             const next =
@@ -535,7 +560,7 @@ function setupDrop() {
     function choose(file) {
         selectedFile = file;
         const maxShare = (byId("accountBar").hidden ? 25 : 100) * 1024 * 1024;
-        const { matches, general, note: reason, format } = matchFile(file, maxShare);
+        const { matches, general, note: reason, format } = matchCatalogFile(file, maxShare, toolCatalog);
         const type = file.type || (format ? format.toUpperCase() : "Unknown type");
         byId("pickerName").textContent = [file.name, type, formatFileSize(file.size)].join(" · ");
         byId("pickerTitle").textContent = matches.length ? "Tools for your file" : "No matching tools";
@@ -564,6 +589,7 @@ function setupDrop() {
                 node("small", "", id === "file-sharing" ? "Upload after confirmation" : "Local"),
             );
             button.onclick = async () => {
+                ensureTool(tool);
                 const field = unpack ? byId("zipArchive") : document.querySelector(tool.route);
                 try {
                     if (field.type === "file") {

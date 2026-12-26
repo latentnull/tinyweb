@@ -29,4 +29,5 @@ function group(category) {
 }
 require("./writingTools")(group);
 require("./dataWorkbench")(group);
+require("./imageWorkbench")(group);
 module.exports = { extensions };

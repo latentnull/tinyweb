@@ -27,4 +27,6 @@ function group(category) {
         });
     };
 }
+require("./writingTools")(group);
+require("./dataWorkbench")(group);
 module.exports = { extensions };

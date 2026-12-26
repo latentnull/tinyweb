@@ -1,37 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f6f8fc">
+    <meta name="theme-color" content="#1c1c1b">
     <meta name="description" content="Tinyweb brings useful everyday web tools together: short links, file sharing, clipboard codes, Base64 and QR codes.">
     <title>tinyweb — useful tools, all in one place</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Short+Stack&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-</head>
 
-<body>
-    <div class="container" id="appShell">
-        <header class="siteHeader">
-            <div class="headerShell">
-                <a class="brand" href="/" aria-label="tinyweb home">
+    <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body class="landing">
+    <a class="skip" href="#content">Skip to content</a>
+    <div id="appShell">
+        <div id="workspace">
+            <header class="siteHeader">
+                <a class="brand" href="#home" aria-label="tinyweb home">
                     <span class="brandMark" aria-hidden="true">
                         <span></span><span></span><span></span><span></span>
                     </span>
                     <span class="brandName">tinyweb<span class="brandPeriod">.</span></span>
                 </a>
-
-                <nav class="primaryNav" aria-label="Main navigation">
-                    <a href="#tools">Tools</a>
-                    <a href="#howItWorks">Why tinyweb</a>
-                    <a href="#footer">About</a>
+                <div id="crumbs" aria-label="Breadcrumb"></div>
+                <div id="headerSearch" role="search">
+                    <button type="button" id="mobileSearch" class="iconButton" aria-label="Search tools" aria-expanded="false" aria-controls="searchField"><i data-icon="search"></i></button>
+                    <div id="searchField">
+                        <label for="toolSearch"><i data-icon="search"></i><span class="srOnly">Search tools</span></label>
+                        <input type="search" id="toolSearch" placeholder="Search tools" autocomplete="off" spellcheck="false" aria-controls="searchResults" aria-keyshortcuts="/" enterkeyhint="search">
+                        <kbd>/</kbd>
+                        <button id="closeSearch" type="button" aria-label="Close search">Cancel</button>
+                    </div>
+                    <div id="searchResults" class="headerPopup" hidden></div>
+                    <span id="searchStatus" role="status" class="srOnly"></span>
+                </div>
+                <button id="allTools" aria-expanded="false" aria-controls="toolsMenu" type="button">All tools<i data-icon="chevron"></i></button>
+                <nav id="toolsMenu" class="headerPopup" aria-label="All tools" hidden>
+                    <div class="menuUtilities">
+                        <a href="#recent"><i data-icon="recent"></i>Recent<span id="recentTotal"></span></a>
+                        <a href="#favorites"><i data-icon="favorites"></i>Favorites<span id="favoriteTotal"></span></a>
+                        <button id="keys" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
+                    </div>
+                    <div id="toolGroups"></div>
                 </nav>
-
+                <div class="themeSwitcher" id="themeSwitcher">
+            <button class="themeToggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light and dark mode">
+                <svg class="themeIconSun" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3.6"></circle>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                </svg>
+                <svg class="themeIconMoon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path>
+                    <path d="M16.5 3.5v3m-1.5-1.5h3"></path>
+                </svg>
+            </button>
+            <button class="themeMenuButton" id="themeMenuButton" type="button" aria-label="Choose a theme" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
+            </button>
+            <div class="themeMenu" id="themeMenu" role="menu" aria-label="Website theme" hidden>
+                <p class="themeMenuLabel">Choose your theme</p>
+                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="light">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"></path></svg>
+                    <span>Light</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
+                </button>
+                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path></svg>
+                    <span>Dark</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
+                </button>
+                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8m-4-4v4"></path></svg>
+                    <span>System</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
+                </button>
+            </div>
+        </div>
                 <button class="headerCta" id="accountCta" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountMenu">
-                    <span>My space</span><span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span>
+                    <i data-icon="user"></i><span>My space</span><span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span>
                 </button>
                 <div class="accountMenu toolCard" id="accountMenu" role="region" aria-label="My space account options" hidden>
                     <div class="accountMenuHeading">
@@ -59,104 +101,51 @@
                     </div>
                     <p id="authMessage" class="statusMessage" aria-live="polite"></p>
                 </div>
-            </div>
-        </header>
-
-        <main>
-            <section class="hero" id="home" aria-labelledby="heroTitle">
-                <div class="heroCopy">
-                    <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> SMALL TOOLS · OPEN WEB · TINYWEB</p>
-                    <h1 id="heroTitle">Useful web tools,<br><span>all in one place.</span></h1>
-                    <p class="heroDescription">Shorten a link, share a file or turn text into a QR code. The handy little tools you reach for, gathered in one calm, simple space.</p>
-
-                    <div class="heroActions">
-                        <a class="button buttonDark" href="#tools">Explore the tools <span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span></a>
-                        <button class="button buttonLight" id="shareCta" type="button">Share a file <span class="buttonArrow" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg></span></button>
-                    </div>
-
-                    <div class="heroNotes" aria-label="Tinyweb highlights">
-                        <span><i aria-hidden="true"></i> Free to use</span>
-                        <span><i aria-hidden="true"></i> No account for everyday tools</span>
+            </header>
+            <main id="content" tabindex="-1">
+                <div id="home">
+                    <h1 class="srOnly">Tinyweb file finder and tools</h1>
+                    <div id="experience" tabindex="-1">
+                        <div class="orbitLayout">
+                            <div id="orbit">
+                                <canvas id="rings" aria-hidden="true"></canvas>
+                                <div id="dropBox">
+                                    <button type="button" id="pickFile" aria-label="Drop a file here or choose a file">Drop a file here</button>
+                                    <input hidden type="file" id="homeFile">
+                                </div>
+                                <button type="button" id="ringControl" aria-label="Explore categories" aria-describedby="ringHelp" aria-haspopup="dialog"></button>
+                                <span class="srOnly" id="ringHelp">Use the left and right arrow keys to choose a category. Press Enter to open its tools.</span>
+                                <div id="modelHint" aria-hidden="true"></div>
+                            </div>
+                            <section id="scene" aria-labelledby="sceneTitle" hidden>
+                                <div id="sceneLabel"></div>
+                                <h2 id="sceneTitle"></h2>
+                                <div id="sceneList"></div>
+                                <a id="sceneLink">View category<i data-icon="arrowUpRight"></i></a>
+                            </section>
+                        </div>
+                        <div class="flightControls">
+                            <div class="motionPanel">
+                                <button class="iconButton" id="motion" aria-label="Pause animation"></button>
+                                <span id="motionLabel"></span>
+                            </div>
+                            <button id="explore"><i data-icon="down"></i><span>Scroll to explore</span></button>
+                            <div class="sceneNav">
+                                <output id="sceneNumber" aria-live="off"></output>
+                                <button class="iconButton" id="previousScene" aria-label="Previous section"><i data-icon="up"></i></button>
+                                <button class="iconButton" id="nextScene" aria-label="Next section"><i data-icon="down"></i></button>
+                            </div>
+                        </div>
+                        <div id="announce" role="status" class="srOnly"></div>
                     </div>
                 </div>
-
-                <div class="heroVisual" role="img" aria-label="A rotating globe with Tinyweb tools orbiting around it">
-                    <div class="globeStage">
-                        <div class="globeOrbit globeOrbitWide" aria-hidden="true"></div>
-                        <div class="globeOrbit globeOrbitTilt" aria-hidden="true"></div>
-                        <div class="globeSphere" aria-hidden="true">
-                            <span class="globeTexture"></span>
-                            <span class="globeMeridian"></span>
-                            <span class="globeEquator"></span>
-                            <span class="globeShine"></span>
-                        </div>
-                        <div class="orbitLabel orbitLabelLink" aria-hidden="true">
-                            <span class="orbitLabelIcon">↗</span>
-                            <span><strong>Short links</strong><small>ready to share</small></span>
-                        </div>
-                        <div class="orbitLabel orbitLabelShare" aria-hidden="true">
-                            <span class="orbitLabelIcon">↑</span>
-                            <span><strong>File sharing</strong><small>private by default</small></span>
-                        </div>
-                        <div class="orbitLabel orbitLabelTools" aria-hidden="true">
-                            <span class="orbitLabelIcon">✳</span>
-                            <span><strong>Useful tools</strong><small>always within reach</small></span>
-                        </div>
-                    </div>
-                    <div class="visualCaption"><span class="captionPulse"></span> Your web toolkit, in motion</div>
-                </div>
-
-                <div class="heroScroll" aria-hidden="true"><span></span> SCROLL TO EXPLORE</div>
-            </section>
-
-            <section class="toolSection" id="tools" aria-labelledby="toolsTitle">
-                <div class="sectionHeading">
-                    <div>
-                        <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> THE TINYWEB TOOLKIT</p>
-                        <h2 id="toolsTitle">A small toolkit.<br><span>Always within reach.</span></h2>
-                    </div>
-                    <p class="sectionIntro">Pick a tool and get straight to it. No clutter, no fuss — just the useful bits.</p>
-                </div>
-
-                <section class="toolFinder" aria-labelledby="toolFinderTitle">
-                    <div class="toolFinderHeader">
-                        <div>
-                            <p class="eyebrow">FIND A TOOL</p>
-                            <h3 id="toolFinderTitle">What would you like to do?</h3>
-                        </div>
-                        <label class="toolSearchLabel" for="toolSearch">Search tools
-                            <input id="toolSearch" type="search" autocomplete="off" placeholder="Try “QR” or “share”">
-                        </label>
-                    </div>
-                    <div id="toolCategories" class="toolCategories" role="group" aria-label="Filter tools"></div>
-                    <div id="toolCatalogResults" class="toolCatalogResults" role="list" aria-live="polite"></div>
-                    <p id="toolCatalogEmpty" class="toolCatalogEmpty" role="status" hidden>No tools match that search. Try another word or category.</p>
-                </section>
-
-                <nav class="toolTabs" role="tablist" aria-label="Web tools">
-                    <button type="button" class="toolTab active" id="linksTab" role="tab" aria-selected="true" aria-controls="linksPanel" data-panel="linksPanel">
-                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></span> Links
-                    </button>
-                    <button type="button" class="toolTab" id="shareTab" role="tab" aria-selected="false" aria-controls="sharePanel" data-panel="sharePanel">
-                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></span> Share
-                    </button>
-                    <button type="button" class="toolTab" id="utilitiesTab" role="tab" aria-selected="false" aria-controls="utilitiesPanel" data-panel="utilitiesPanel">
-                        <span class="tabIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"></rect><path d="M9 9h6v6H9zM3 9h2m14 0h2M3 15h2m14 0h2M9 3v2m6-2v2m-6 14v2m6-2v2"></path></svg></span> Utilities
-                    </button>
-                </nav>
-
-                <section id="linksPanel" class="toolPanel active" role="tabpanel" aria-labelledby="linksTab">
-                    <div class="panelIntro">
-                        <div>
-                            <p class="eyebrow">01 / SHORT LINKS</p>
-                            <h3>Make long links<br><span>feel a little lighter.</span></h3>
-                            <p>Turn a long address into a neat link you can share anywhere.</p>
-                        </div>
-                        <div class="panelBadge"><span class="badgePulse"></span> quick &amp; easy</div>
-                    </div>
+                <section id="directory" hidden></section>
+                <div id="detail" hidden>
+                    <div id="detailHeading"></div>
+                    <section id="linksPanel" class="toolPanel active" aria-label="links">
 
                     <div class="panelGrid">
-                        <div class="toolCard linkToolCard">
+                        <div class="toolCard linkToolCard" data-tool-id="short-link">
                             <div class="cardTopline"><span>CREATE A SHORT LINK</span><span class="cardStep">01</span></div>
                             <label class="srOnly" for="urlInput">URL to shorten</label>
                             <input id="urlInput" type="url" autocomplete="url" placeholder="Paste your long URL here...">
@@ -197,21 +186,13 @@
                     </div>
                 </section>
 
-                <section id="sharePanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="shareTab">
-                    <div class="panelIntro">
-                        <div>
-                            <p class="eyebrow">02 / SHARE PRIVATELY</p>
-                            <h3>Share a file or clipboard.<br><span>Let the code do the rest.</span></h3>
-                            <p>Share a small file or move clipboard text between devices with a short code. Sign in to manage your shares or send larger files.</p>
-                        </div>
-                        <div class="panelBadge"><span class="badgePulse"></span> private by default</div>
-                    </div>
+                <section id="sharePanel" class="toolPanel hidden" aria-label="share">
 
                     <p id="shareLoginPrompt" class="notice"><span class="noticeIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg></span><span>No account needed for files up to 25 MB or clipboard sharing by code. Sign in for 100 MB file shares and share management.</span></p>
 
                     <div id="shareWorkspace" class="shareWorkspace">
                         <div class="shareCards">
-                            <div class="toolCard fileShareCard">
+                            <div class="toolCard fileShareCard" data-tool-id="file-sharing">
                                 <div class="cardTopline"><span>SHARE A FILE</span><span class="cardStep" aria-hidden="true">A</span></div>
                                 <p id="fileShareHint" class="helpText">No account needed for files up to 25 MB · sign in for files up to 100 MB</p>
                                 <div id="fileDropZone" class="fileDropZone" aria-label="Drop a file to select it">
@@ -232,7 +213,7 @@
                             </div>
                         </div>
 
-                        <section class="toolCard clipboardCard" aria-labelledby="clipboardTitle">
+                        <section class="toolCard clipboardCard" data-tool-id="clipboard-sharing" aria-labelledby="clipboardTitle">
                             <div class="cardTopline"><span>SHARE YOUR CLIPBOARD</span><span class="cardStep" aria-hidden="true">B</span></div>
                             <div class="clipboardGrid">
                                 <div class="clipboardSend">
@@ -273,15 +254,7 @@
                     </div>
                 </section>
 
-                <section id="utilitiesPanel" class="toolPanel hidden" role="tabpanel" aria-labelledby="utilitiesTab">
-                    <div class="panelIntro">
-                        <div>
-                            <p class="eyebrow">03 / QUICK UTILITIES</p>
-                            <h3>Little helpers.<br><span>Right when you need them.</span></h3>
-                            <p>Work with text, documents, images and media right here in your browser.</p>
-                        </div>
-                        <div class="panelBadge"><span class="badgePulse"></span> stays in your browser</div>
-                    </div>
+                <section id="utilitiesPanel" class="toolPanel hidden" aria-label="utilities">
 
                     <div class="utilityCards">
                         <div class="toolCard localToolCard" data-tool-id="base64">
@@ -809,39 +782,15 @@
                         </div>
                     </div>
                 </section>
-            </section>
-
-            <section class="aboutSection" id="howItWorks" aria-labelledby="aboutTitle">
-                <div class="sectionHeading aboutHeading">
-                    <div>
-                        <p class="eyebrow"><span class="eyebrowDots" aria-hidden="true"></span> MADE FOR LITTLE TASKS</p>
-                        <h2 id="aboutTitle">Simple by design.<br><span>Useful by nature.</span></h2>
-                    </div>
-                    <p class="sectionIntro">Every tool should feel straightforward. Open it, do the thing, get on with your day.</p>
+                    <section id="related" class="dashSection"></section>
                 </div>
-                <div class="featureGrid">
-                    <article class="featureCard">
-                        <span class="featureNumber">01</span>
-                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"></path><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.2l1.7-1.7"></path></svg></span>
-                        <h3>Less link, more room.</h3>
-                        <p>Create short links, keep your recent ones handy, and make QR codes to share them offline.</p>
-                    </article>
-                    <article class="featureCard featureCardAccent">
-                        <span class="featureNumber">02</span>
-                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4"></path><path d="M5 14v5h14v-5"></path></svg></span>
-                        <h3>Share, then let go.</h3>
-                        <p>Share files privately or move clipboard text between devices with an expiring code.</p>
-                    </article>
-                    <article class="featureCard">
-                        <span class="featureNumber">03</span>
-                        <span class="featureIcon" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5m-2-12-4 14"></path></svg></span>
-                        <h3>Handy things, close by.</h3>
-                        <p>Compare text, design a gradient or trim audio without uploading your work.</p>
-                    </article>
-                </div>
-            </section>
-        </main>
-
+                <section id="howItWorks" class="dashSection about" hidden>
+                    <h2>About tinyweb</h2><p>Use the search or browse a category to open a tool. Star a tool to keep it in Favorites. Favorites and recent tools are saved in this browser, without your inputs.</p>
+                    <p>Tools marked Local run in your browser. Short links, file uploads, and clipboard sharing use the server. Anyone with a share link or clipboard code can access the content until it expires.</p>
+                </section>
+            </main>
+            <footer id="footer" class="footer"><a href="#howItWorks">About tinyweb</a><a href="#home">Back to home ↑</a></footer>
+        </div>
         <section id="publicShare" class="publicShare toolCard hidden" aria-live="polite">
             <a href="/" class="backLink">← Back to tinyweb tools</a>
             <p class="eyebrow">A TINYWEB SHARE</p>
@@ -851,55 +800,23 @@
             <a id="publicDownload" class="downloadLink hidden">Download file</a>
             <p id="publicShareExpiry" class="helpText"></p>
         </section>
-
-        <footer class="footer" id="footer">
-            <a class="brand footerBrand" href="/" aria-label="tinyweb home">
-                <span class="brandMark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-                <span class="brandName">tinyweb<span class="brandPeriod">.</span></span>
-            </a>
-            <p>Small tools for the open web.</p>
-            <a class="footerTop" href="#home">Back to top ↑</a>
-        </footer>
-
-        <div class="themeSwitcher" id="themeSwitcher">
-            <button class="themeToggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle light and dark mode">
-                <svg class="themeIconSun" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3.6"></circle>
-                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
-                </svg>
-                <svg class="themeIconMoon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path>
-                    <path d="M16.5 3.5v3m-1.5-1.5h3"></path>
-                </svg>
-            </button>
-            <button class="themeMenuButton" id="themeMenuButton" type="button" aria-label="Choose a theme" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
-            </button>
-            <div class="themeMenu" id="themeMenu" role="menu" aria-label="Website theme" hidden>
-                <p class="themeMenuLabel">Choose your theme</p>
-                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="true" data-theme-choice="light">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M2 12h2m16 0h2M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"></path></svg>
-                    <span>Light</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
-                </button>
-                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path></svg>
-                    <span>Dark</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
-                </button>
-                <button class="themeChoice" type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8m-4-4v4"></path></svg>
-                    <span>System</span><span class="themeChoiceCheck" aria-hidden="true"><svg class="uiIcon" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"></path></svg></span>
-                </button>
-            </div>
-        </div>
-
-        <div class="customCursor" id="customCursor" aria-hidden="true">
-            <span class="cursorTrail cursorTrailOne"></span>
-            <span class="cursorTrail cursorTrailTwo"></span>
-            <span class="cursorTrail cursorTrailThree"></span>
-            <span class="cursorDot"></span>
-        </div>
     </div>
-
+    <dialog id="modelDialog" aria-labelledby="modelTitle">
+        <div class="sectionHead"><h2 id="modelTitle"></h2><button class="iconButton" aria-label="Close category" data-close><i data-icon="close"></i></button></div>
+        <div id="modelTools"></div>
+    </dialog>
+    <dialog id="picker" aria-labelledby="pickerTitle">
+        <div class="sectionHead"><h2 id="pickerTitle">Choose a tool</h2><button class="iconButton" aria-label="Close" data-close><i data-icon="close"></i></button></div>
+        <p id="pickerName"></p><p id="pickerNote" role="status"></p><div id="suggestions"></div>
+    </dialog>
+    <dialog id="shortcuts" aria-labelledby="keysTitle">
+        <div class="sectionHead"><h2 id="keysTitle">Keyboard shortcuts</h2><button class="iconButton" aria-label="Close" data-close><i data-icon="close"></i></button></div>
+        <p>Previous or next section on home <kbd>↑ ↓</kbd></p>
+        <p>First or last section <kbd>Home</kbd> <kbd>End</kbd></p>
+        <p>Choose a ring category <kbd>← →</kbd></p>
+        <p>Search tools <kbd>/</kbd></p><p>Open first search result <kbd>Enter</kbd></p>
+        <p>Show keyboard shortcuts <kbd>?</kbd></p><p>Close menu or dialog <kbd>Esc</kbd></p>
+    </dialog>
     <script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <script src="app.js"></script>
 </body>

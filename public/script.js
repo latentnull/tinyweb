@@ -9,11 +9,7 @@ import {
     getFilesFromInput,
     resetTextTool
 } from "./localToolSupport.js";
-import {
-    filterToolCatalog,
-    getToolCategories,
-    toolCatalog
-} from "./toolCatalog.js";
+import { initializeDashboard } from "./dashboard.js";
 import { formatJson } from "./jsonFormatter.js";
 import { cleanText, countText, WORDS_PER_MINUTE } from "./textTools.js";
 import { csvToJson, jsonToCsv, parseCsv } from "./csvConverter.js";
@@ -80,7 +76,7 @@ const themeMenuButton = document.getElementById("themeMenuButton");
 const themeToggle = document.getElementById("themeToggle");
 const themeChoices = Array.from(document.querySelectorAll(".themeChoice"));
 const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
-let themePreference = "light";
+let themePreference = "dark";
 let themeOpenTimer;
 let themeCloseTimer;
 
@@ -101,7 +97,7 @@ function applyTheme(mode) {
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-        themeColor.content = activeTheme === "dark" ? "#090d14" : "#f6f8fc";
+        themeColor.content = activeTheme === "dark" ? "#1c1c1b" : "#f7f5ee";
     }
 }
 
@@ -220,256 +216,6 @@ systemColorScheme.addEventListener("change", () => {
 
 
 
-function initializeCustomCursor() {
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!finePointer.matches || reducedMotion.matches) {
-        return;
-    }
-
-    const cursor = document.getElementById("customCursor");
-    const dot = cursor.querySelector(".cursorDot");
-    const trails = Array.from(cursor.querySelectorAll(".cursorTrail"));
-    const trailPoints = trails.map(() => ({ x: 0, y: 0 }));
-    let pointerX = 0;
-    let pointerY = 0;
-    let hasPointer = false;
-    let animationFrame = 0;
-
-    document.documentElement.classList.add("customCursorEnabled");
-
-    function renderCursor() {
-        animationFrame = 0;
-        dot.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
-
-        let leaderX = pointerX;
-        let leaderY = pointerY;
-        let unsettled = false;
-        trailPoints.forEach((point, index) => {
-            point.x += (leaderX - point.x) * (index === 0 ? 0.3 : 0.34);
-            point.y += (leaderY - point.y) * (index === 0 ? 0.3 : 0.34);
-            trails[index].style.transform =
-                `translate3d(${point.x}px, ${point.y}px, 0) translate(-50%, -50%)`;
-            unsettled = unsettled
-                || Math.abs(leaderX - point.x) > 0.5
-                || Math.abs(leaderY - point.y) > 0.5;
-            leaderX = point.x;
-            leaderY = point.y;
-        });
-
-        if (unsettled) {
-            animationFrame = requestAnimationFrame(renderCursor);
-        }
-    }
-
-    document.addEventListener("pointermove", event => {
-        if (event.pointerType === "touch") {
-            return;
-        }
-        pointerX = event.clientX;
-        pointerY = event.clientY;
-
-        if (!hasPointer) {
-            trailPoints.forEach(point => {
-                point.x = pointerX;
-                point.y = pointerY;
-            });
-            hasPointer = true;
-        }
-
-        cursor.classList.add("is-visible");
-        const target = event.target instanceof Element ? event.target : null;
-        cursor.classList.toggle(
-            "is-interactive",
-            Boolean(target?.closest("a, button, input, textarea, select, summary, [role='tab']"))
-        );
-        if (!animationFrame) {
-            animationFrame = requestAnimationFrame(renderCursor);
-        }
-    });
-
-    document.addEventListener("pointerdown", () => cursor.classList.add("is-pressed"));
-    document.addEventListener("pointerup", () => cursor.classList.remove("is-pressed"));
-    document.addEventListener("pointerout", event => {
-        if (!event.relatedTarget) {
-            cursor.classList.remove("is-visible");
-        }
-    });
-    window.addEventListener("blur", () => cursor.classList.remove("is-visible"));
-}
-
-function initializeScrollReveals() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        || !("IntersectionObserver" in window)) {
-        return;
-    }
-
-    const motionStyles = ["lift", "slide", "soft"];
-    document.documentElement.dataset.motionStyle =
-        motionStyles[Math.floor(Math.random() * motionStyles.length)];
-    document.documentElement.classList.add("has-reveal");
-
-    const targets = document.querySelectorAll(
-        ".heroCopy, .heroVisual, .toolSection > .sectionHeading, .toolTabs, .toolPanel, .panelIntro, .toolCard, .aboutSection > .sectionHeading, .featureCard, .footer"
-    );
-    const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add("is-visible");
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
-
-    targets.forEach((element, index) => {
-        element.classList.add("reveal");
-        element.style.setProperty("--reveal-delay", `${(index % 4) * 65}ms`);
-        observer.observe(element);
-    });
-}
-
-const toolTabs = Array.from(document.querySelectorAll(".toolTab"));
-
-function activateToolTab(tab) {
-    toolTabs.forEach(item => {
-        const selected = item === tab;
-        item.classList.toggle("active", selected);
-        item.setAttribute("aria-selected", String(selected));
-        item.tabIndex = selected ? 0 : -1;
-    });
-
-    document.querySelectorAll(".toolPanel").forEach(panel => {
-        const selected = panel.id === tab.dataset.panel;
-        panel.classList.toggle("hidden", !selected);
-        panel.classList.toggle("active", selected);
-    });
-}
-
-const initialToolTab = toolTabs.find(tab => tab.getAttribute("aria-selected") === "true");
-if (initialToolTab) {
-    activateToolTab(initialToolTab);
-}
-
-toolTabs.forEach(tab => {
-    tab.addEventListener("click", () => activateToolTab(tab));
-    tab.addEventListener("keydown", event => {
-        const currentIndex = toolTabs.indexOf(tab);
-        let nextIndex;
-        if (event.key === "ArrowRight") {
-            nextIndex = (currentIndex + 1) % toolTabs.length;
-        } else if (event.key === "ArrowLeft") {
-            nextIndex = (currentIndex - 1 + toolTabs.length) % toolTabs.length;
-        } else if (event.key === "Home") {
-            nextIndex = 0;
-        } else if (event.key === "End") {
-            nextIndex = toolTabs.length - 1;
-        } else {
-            return;
-        }
-
-        event.preventDefault();
-        activateToolTab(toolTabs[nextIndex]);
-        toolTabs[nextIndex].focus();
-    });
-});
-
-const toolSearch = document.getElementById("toolSearch");
-const toolCategories = document.getElementById("toolCategories");
-const toolCatalogResults = document.getElementById("toolCatalogResults");
-const toolCatalogEmpty = document.getElementById("toolCatalogEmpty");
-
-getToolCategories().forEach((category, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "toolCategoryButton";
-    button.textContent = category;
-    button.dataset.category = category;
-    button.setAttribute("aria-pressed", String(index === 0));
-    button.addEventListener("click", () => {
-        toolCategories.querySelectorAll(".toolCategoryButton").forEach(item => {
-            item.setAttribute("aria-pressed", String(item === button));
-        });
-        renderToolCatalog();
-    });
-    toolCategories.appendChild(button);
-});
-
-function renderToolCatalog() {
-    const selectedCategory = toolCategories.querySelector('[aria-pressed="true"]').dataset.category;
-    const matches = filterToolCatalog(toolSearch.value, selectedCategory);
-    toolCatalogResults.replaceChildren();
-
-    matches.forEach(tool => {
-        const entry = document.createElement("div");
-        entry.className = "toolCatalogEntry";
-        entry.setAttribute("role", "listitem");
-
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "toolCatalogItem";
-        button.dataset.toolId = tool.id;
-
-        const category = document.createElement("span");
-        category.className = "toolCatalogCategory";
-        category.textContent = tool.category;
-
-        const name = document.createElement("strong");
-        name.textContent = tool.name;
-
-        const description = document.createElement("p");
-        description.className = "toolCatalogDescription";
-        description.textContent = tool.description;
-
-        const processing = document.createElement("span");
-        processing.className = "toolCatalogProcessing";
-        processing.dataset.processing = tool.processing;
-        processing.textContent = tool.processingLabel;
-
-        button.append(category, name, description, processing);
-        entry.appendChild(button);
-        toolCatalogResults.appendChild(entry);
-    });
-
-    toolCatalogEmpty.hidden = matches.length > 0;
-}
-
-toolSearch.addEventListener("input", renderToolCatalog);
-renderToolCatalog();
-
-toolCatalogResults.addEventListener("click", event => {
-    const button = event.target.closest("[data-tool-id]");
-    if (!button) {
-        return;
-    }
-
-    const tool = toolCatalog.find(item => item.id === button.dataset.toolId);
-    let target = tool && document.querySelector(tool.route);
-    if (target?.closest(".hidden:not(.toolPanel), [hidden]")) {
-        target = target.closest(".toolCard")?.querySelector("select");
-    }
-    const panel = target && target.closest(".toolPanel");
-    const tab = panel && toolTabs.find(item => item.dataset.panel === panel.id);
-    if (!target || !tab) {
-        console.error(`Tool catalog route is unavailable for ${button.dataset.toolId}.`);
-        return;
-    }
-
-    activateToolTab(tab);
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({
-        block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-    });
-});
-
-function openShareTools() {
-    const shareTab = document.getElementById("shareTab");
-    activateToolTab(shareTab);
-    const picker = document.getElementById("fileInput");
-    picker.focus({ preventScroll: true });
-    picker.scrollIntoView({ block: "center" });
-}
-
 function setAccountMenuOpen(isOpen) {
     accountMenu.hidden = !isOpen;
     accountCta.setAttribute("aria-expanded", String(isOpen));
@@ -500,7 +246,7 @@ accountMenu.addEventListener("focusout", event => {
     }
 });
 
-document.getElementById("shareCta").addEventListener("click", openShareTools);
+
 
 function setStatus(element, message, isError = false) {
     element.textContent = message;
@@ -2832,7 +2578,6 @@ qrDownloadSvg.addEventListener("click", () => {
 
 async function loadPublicShare(token) {
     document.querySelector(".siteHeader").classList.add("hidden");
-    document.querySelector(".toolTabs").classList.add("hidden");
     document.querySelector("main").classList.add("hidden");
     document.querySelector(".footer").classList.add("hidden");
     document.getElementById("publicShare").classList.remove("hidden");
@@ -2861,11 +2606,12 @@ async function loadPublicShare(token) {
 }
 
 mountTools(document.querySelector(".utilityCards"));
-initializeCustomCursor();
-initializeScrollReveals();
+
 renderRecentLinks();
 if (shareToken) {
+    document.body.classList.remove("landing");
     loadPublicShare(shareToken);
 } else {
+    initializeDashboard();
     loadCurrentUser();
 }

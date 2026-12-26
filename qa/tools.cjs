@@ -58,6 +58,7 @@ test("local utility cards", async (t) => {
             }
             await checkForms(p);
             await checkMedia(p);
+            await require('./roadmap.cjs')(p);
             const overflow = await p
                 .locator(".extraCard, .extraBody, .extraGroup, .extraField")
                 .evaluateAll((nodes) =>
@@ -312,6 +313,9 @@ async function checkHeader(p, width) {
             (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight,
         ),
     );
+    const filter=menu.locator(".categoryFilter");
+    await filter.selectOption("Media");
+    assert.equal(await menu.locator(".toolOption:visible").count(),toolCatalog.filter(t=>t.category==="Media").length);
     await p.keyboard.press("Escape");
     assert.equal(await p.evaluate(() => document.activeElement.id), "allTools");
     await p.keyboard.press("ArrowDown");
@@ -345,7 +349,7 @@ async function checkHeader(p, width) {
         await p.tap("#allTools");
         await p.tap('#toolsMenu a[href="#category/images"]');
         await p.locator("#directory").waitFor();
-        assert.equal(await p.locator("#directory .toolCatalogItem").count(), 3);
+        assert.equal(await p.locator("#directory .toolCatalogItem").count(), toolCatalog.filter(t=>t.category==="Images").length);
     }
     await p.click(".siteHeader .brand");
 }
@@ -465,6 +469,26 @@ async function checkFinder(p) {
 }
 
 async function checkDashboard(p, width) {
+    async function checkPrompt(label) {
+        await p.evaluate(() => document.fonts.ready);
+        const prompt = p.locator("#pickFile strong");
+        assert.equal(await prompt.textContent(), label);
+        assert.ok(
+            await prompt.evaluate((el) => {
+                const text = document.createRange();
+                text.selectNodeContents(el);
+                const bounds = el.getBoundingClientRect(),
+                    ink = text.getBoundingClientRect();
+                return (
+                    ink.left > bounds.left + 1 &&
+                    ink.right < bounds.right - 1 &&
+                    text.getClientRects().length === 1
+                );
+            }),
+            label + " must fit with room for glyph overhang",
+        );
+    }
+    await checkPrompt("Drop a file");
     const motion = p.locator(".siteHeader #motion");
     assert.equal(await p.locator("#explore,#sceneNumber,#nextScene,#previousScene").count(), 0);
     async function isMoving() {
@@ -517,8 +541,8 @@ async function checkDashboard(p, width) {
         buffer: Buffer.from("example"),
     });
     await checkRetainedSelection(p, "sample.png", "image/png");
-    assert.equal(await p.locator("#suggestions > button").count(), 3);
-    assert.equal(await p.locator(".generalActions button").count(), 3);
+    assert.equal(await p.locator("#suggestions > button").count(), 3 + toolCatalog.filter(t=>t.accept?.split(",").some(v=>["image/png","image/*",".png"].includes(v))).length);
+    assert.equal(await p.locator(".generalActions button").count(), 3 + toolCatalog.filter(t=>t.accept==="").length);
     await p.waitForFunction(() => {
         const ring = document.querySelector("#orbit").getBoundingClientRect();
         const menu = document.querySelector("#picker").getBoundingClientRect();
@@ -526,6 +550,7 @@ async function checkDashboard(p, width) {
             menu.right <= innerWidth && (innerWidth < 500 ? ring.bottom <= menu.top : ring.right <= menu.left)
         );
     });
+    await checkPrompt("Change file");
     const share = p.locator("#picker button.mini").filter({ hasText: "Share a file" });
     if (width < 500) await share.tap();
     else await share.click();

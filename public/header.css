@@ -6,7 +6,7 @@
     --head-surface: var(--paper);
     --head-hover: var(--lift);
     --head-gutter: var(--gap);
-    --head-focus: var(--gold);
+    --head-focus: var(--highlight);
 }
 body.landing :is(#crumbs, .footer) {
     display: none;

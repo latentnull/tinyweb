@@ -97,7 +97,7 @@ function applyTheme(mode) {
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-        themeColor.content = activeTheme === "dark" ? "#1c1c1b" : "#f7f5ee";
+        themeColor.content = activeTheme === "dark" ? "#101114" : "#f3f7ff";
     }
 }
 

@@ -22,22 +22,23 @@
 
 :root {
     color-scheme: dark;
-    --bg: #1c1c1b;
-    --rail: #161615;
-    --paper: #252523;
-    --lift: #30302c;
-    --ink: #faf7ec;
-    --muted: #b6b6ae;
-    --soft-muted: #a4a39c;
-    --accent: #ffcf43;
-    --gold: var(--accent);
-    --black: #171713;
-    --line: #484844;
-    --border: #696961;
-    --shadow: 3px 3px 0 #0a0a09;
+    --backdrop: radial-gradient(ellipse at center, #191a1e, #101114 68%, #0d0e10);
+    --bg: #101114;
+    --rail: #10131a;
+    --paper: #191d25;
+    --lift: #232b39;
+    --ink: #f3f6ff;
+    --muted: #b1bdd0;
+    --soft-muted: #9daec7;
+    --accent: #73aaff;
+    --highlight: var(--accent);
+    --black: #070f20;
+    --line: #303949;
+    --border: #4a5870;
+    --shadow: 3px 3px 0 #06080e;
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     --blue: #659bff;
-    --blue-dark: var(--gold);
+    --blue-dark: var(--highlight);
     --blue-soft: var(--lift);
     --blue-pale: var(--lift);
     --cream: var(--bg);
@@ -45,17 +46,17 @@
 }
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #f7f5ee;
-    --rail: #edeae0;
-    --paper: #fffcf5;
-    --lift: #e8e5dd;
-    --ink: #201f1b;
-    --muted: #5e5d55;
-    --soft-muted: #67665e;
-    --line: #c6c3b7;
-    --border: #767366;
-    --gold: #875700;
-    --shadow: 3px 3px 0 #262520;
+    --bg: #f3f7ff;
+    --rail: #eaf0fb;
+    --paper: #ffffff;
+    --lift: #e2ebfc;
+    --ink: #101829;
+    --muted: #43516b;
+    --soft-muted: #51607c;
+    --line: #bfcee5;
+    --border: #647798;
+    --highlight: #1854b7;
+    --shadow: 3px 3px 0 #223651;
 }
 * {
     box-sizing: border-box;
@@ -63,6 +64,7 @@
 html {
     scroll-padding-top: 85px;
 }
+:root:not([data-theme="light"]) body { background: var(--backdrop) fixed; min-height:100vh; }
 body {
     margin: 0;
     background: var(--bg);
@@ -126,7 +128,7 @@ h2 {
     gap: 10px;
 }
 h2 > svg {
-    color: var(--gold);
+    color: var(--highlight);
 }
 svg {
     width: 18px;
@@ -142,7 +144,7 @@ svg {
     stroke-linecap: round;
 }
 :focus-visible {
-    outline: 3px solid var(--gold);
+    outline: 3px solid var(--highlight);
     outline-offset: 3px;
 }
 #content:focus,
@@ -199,6 +201,7 @@ kbd {
     background: var(--lift);
     color: var(--ink);
 }
+body:not(.landing) #content .badge { --tint:var(--highlight) !important; }
 .badge {
     color: var(--tint);
     display: inline-grid;
@@ -260,7 +263,7 @@ kbd {
 }
 #crumbs a:hover,
 .footer a:hover {
-    color: var(--gold);
+    color: var(--highlight);
 }
 .themeSwitcher {
     position: relative;
@@ -347,7 +350,7 @@ kbd {
 }
 .sectionHead > a:hover,
 .allCategory:hover {
-    color: var(--gold);
+    color: var(--highlight);
 }
 .sectionHead > a svg,
 .allCategory svg {
@@ -448,11 +451,11 @@ h1 .badge {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--gold);
+    background: var(--highlight);
 }
 .star:hover,
 .star[aria-pressed="true"] {
-    color: var(--gold);
+    color: var(--highlight);
     background: var(--lift);
 }
 .star[aria-pressed="true"] svg {
@@ -613,8 +616,8 @@ body:has(dialog[open]) {
 @media (hover: hover) {
     :is(.headerCta, .plain, .summary):hover {
         transform: translate(-1px, -2px);
-        box-shadow: 4px 5px #090908;
-        border-color: var(--gold);
+        box-shadow: 4px 5px #070a10;
+        border-color: var(--highlight);
     }
 }
 :is(.headerCta, .plain):active {
@@ -640,7 +643,7 @@ body:has(dialog[open]) {
 }
 #detail .sharesCard .cardTopline {
     display: flex;
-    color: var(--gold);
+    color: var(--highlight);
 }
 .toolCard .helpText,
 .toolCard .textHint,
@@ -669,7 +672,7 @@ body:has(dialog[open]) {
 }
 .toolCard :is(.localToolActions, .buttonRow) button:focus-visible,
 .toolCard button:focus-visible {
-    outline: 3px solid var(--gold);
+    outline: 3px solid var(--highlight);
     outline-offset: 3px;
 }
 .toolCard .buttonRow button:active {
@@ -684,7 +687,7 @@ body:has(dialog[open]) {
     color: #a7261c;
 }
 .statusMessage.success {
-    color: var(--gold);
+    color: var(--highlight);
 }
 .toolCard,
 .shareCards .toolCard > label:not(.srOnly),
@@ -723,7 +726,7 @@ body:has(dialog[open]) {
     color: var(--ink);
     border-color: var(--border);
     border-radius: 5px;
-    accent-color: var(--gold);
+    accent-color: var(--highlight);
     min-width: 0;
 }
 .toolCard input::placeholder,
@@ -735,7 +738,7 @@ body:has(dialog[open]) {
     line-height: 1.55;
 }
 .toolCard :is(input, select, textarea):focus {
-    outline: 2px solid var(--gold);
+    outline: 2px solid var(--highlight);
     outline-offset: 2px;
     background: var(--rail);
     box-shadow: none;
@@ -748,7 +751,7 @@ body:has(dialog[open]) {
     background: var(--lift);
     border: 1px solid var(--border);
     border-radius: 5px;
-    box-shadow: 2px 2px 0 #10100f;
+    box-shadow: 2px 2px 0 #090d15;
     font-size: 13px;
     font-weight: 650;
     padding: 10px 14px;
@@ -769,7 +772,7 @@ body:has(dialog[open]) {
 }
 .toolCard button:not(:disabled):hover,
 .downloadLink:hover {
-    border-color: var(--gold);
+    border-color: var(--highlight);
     background: var(--ink);
     color: var(--bg);
 }
@@ -798,7 +801,7 @@ body:has(dialog[open]) {
     border: 1px dashed var(--border);
 }
 .fileDropZone.is-dragging {
-    outline: 2px solid var(--gold);
+    outline: 2px solid var(--highlight);
 }
 .fileDropZone strong,
 .fileDropZone span,
@@ -838,7 +841,7 @@ body:has(dialog[open]) {
 .noticeIcon {
     display: grid;
     place-items: center;
-    color: var(--gold);
+    color: var(--highlight);
 }
 .recentSection {
     padding: 0;
@@ -866,7 +869,7 @@ body:has(dialog[open]) {
 }
 .toolCard .shadowSample {
     background: #fff;
-    color: #171713;
+    color: #070f20;
 }
 .accountMenu {
     padding: 20px;

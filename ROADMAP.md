@@ -8,7 +8,7 @@ Research inputs:
 
 ## UX direction
 
-Keep Tinyweb's four-circle logo and Short Stack wordmark. Use a charcoal dashboard with warm text, mustard highlights, pastel category icons, bold headings, and a light theme option.
+Keep Tinyweb's four-circle logo and Short Stack wordmark. Use the homepage charcoal backdrop with blue accents, bold headings and a light theme option on tool pages.
 
 - Keep a quiet animated ring around the central file picker. Show one category per scroll step and offer search directly in the header.
 - Keep recent and favorite tool IDs local to this browser.

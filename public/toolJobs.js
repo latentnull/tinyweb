@@ -9,7 +9,7 @@ function compareLines(before, after) {
     }));
 }
 
-function runPattern({ text, pattern, flags = "", replacement = "", literal = false, test = false }) {
+function runPattern({ text, pattern, flags = "", replacement = "", literal = false, test = false, split = false }) {
     if (!pattern) throw new Error("Enter a search pattern.");
     if (literal) {
         const count = text.split(pattern).length - 1;
@@ -22,6 +22,7 @@ function runPattern({ text, pattern, flags = "", replacement = "", literal = fal
     } catch (error) {
         throw new Error("Invalid pattern or flags. " + error.message);
     }
+    if (split) return text.split(regex,10000).map(match=>JSON.stringify({match}));
     if (!test) {
         // Bound expansion even when the replacement references the entire prefix or suffix.
         let count = 0;

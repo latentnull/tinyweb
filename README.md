@@ -2,6 +2,14 @@
 
 A Vercel-ready collection of small web tools built with Express, Prisma, PostgreSQL, and Vercel Blob.
 
+## Finding tools
+
+Scroll on the homepage or use ↑ and ↓ to move through the categories. Home returns to the file finder and End jumps to the last category. Tap the ring to open a category, or focus the ring, move with ← and →, then press Enter or Space. Escape closes the dialog. Use the pause control to stop motion. The animation starts paused when reduced motion is enabled.
+
+Drop a file anywhere on the finder or select **Drop a file here**. Suggestions use only the filename, browser-reported type and size. No contents are read to make suggestions. Choosing a tool opens the file there. Text imports support UTF-8 files up to 1 MB. General actions such as creating a ZIP, hashing or sharing are listed separately. Sharing still requires an explicit upload.
+
+Use the header search or press `/` to find a tool. Use ↑ and ↓ to move through matches and Enter to open one. **All tools** lists direct tool and category links along with Recent and Favorites. Favorites and the last 12 distinct tool IDs stay in this browser. Clear history on the Recent page to forget those visits.
+
 ## Tools
 
 - Shorten URLs, create QR codes, and view recent-link click stats.
@@ -27,7 +35,7 @@ The comparison, replacement, regex and formatting tools use a browser worker wit
 
 ## Testing
 
-Run `npm run build` and `npm test` after installing dependencies. The build generates `public/app.js`, `public/tool.worker.js` and `public/pdf.worker.mjs`.
+Run `npm run build` and `npm test` after installing dependencies. The build generates `public/dashboard.css` with bundled fonts, `public/app.js`, `public/tool.worker.js` and `public/pdf.worker.mjs`.
 
 For browser checks, install Chromium once with `npx playwright install chromium --only-shell` and run `npm run test:browser` after building. The suite checks the catalog and new utilities at 1366, 390 and 320 pixels, uses generated local media, and stubs the account lookup. It does not require a live database or Blob store.
 

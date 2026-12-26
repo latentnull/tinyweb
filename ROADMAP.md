@@ -8,12 +8,12 @@ Research inputs:
 
 ## UX direction
 
-Keep Tinyweb's current Short Stack typography, blue light/dark themes, animated hero, and card-based visual language. Borrow useful interaction patterns from the reviewed reference without copying its branding or replacing Tinyweb's design:
+Keep Tinyweb's four-circle logo and Short Stack wordmark. Use a charcoal dashboard with warm text, mustard highlights, pastel category icons, bold headings, and a light theme option.
 
-- Make a growing tool catalog easier to scan with clear categories, popular shortcuts, and direct search.
-- Add recent and pinned tools as local-only navigation conveniences.
-- Consider a universal file drop area that routes files to suitable local tools; show the processing destination clearly before any upload.
-- Group tools into practical workflows so users can move between related tasks without adopting a dense, reference-style sidebar.
+- Keep a quiet animated ring around the central file picker. Show one category per scroll step and offer search directly in the header.
+- Keep recent and favorite tool IDs local to this browser.
+- Show available file actions and their processing destinations before any upload.
+- Use the same catalog for the All tools dropdown, interactive ring, category dialogs and tool pages.
 - Keep account access in the top-bar **My space** dropdown; keep the Share workspace focused on file and clipboard sharing.
 - Retain responsive spacing, keyboard access, reduced-motion support, and honest per-action privacy labels.
 
@@ -137,7 +137,8 @@ Verification for Batches 9–14 included the production build, focused Node test
 
 These are separate from the core tool catalog. Prioritize after the initial tools are working; don't let them block the core batches.
 
-- [ ] **Universal drop zone** — detect file type using MIME, extension, and safe signature checks; suggest relevant local tools.
+- [x] **Homepage file finder** — suggest compatible tools from the MIME type, extension and size. Read file contents only after the user chooses a tool.
+- [ ] **File validation** — check signatures where useful inside the selected tool, after the user opens a file.
 - [ ] **Tool chaining** — pass one tool's local output to another and save settings-only presets.
 - [ ] **Workspace and favorites** — open multiple tools; store recents, pins, and preferences locally with a clear-history control.
 - [ ] **Shareable settings** — encode non-sensitive settings in a URL; never place file contents or secrets in the URL.

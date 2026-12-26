@@ -32,5 +32,6 @@ require("./dataWorkbench")(group);
 require("./calculators")(group);
 require("./imageWorkbench")(group);
 require("./developerWorkbench")(group);
+require("./privacyTools")(group);
 require("./timeWorkbench")(group);
 module.exports = { extensions };
